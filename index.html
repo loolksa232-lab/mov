@@ -50,6 +50,30 @@
             background: #e50914;
             border-color: #e50914;
         }
+        /* زر تبديل السيرفر وإعادة التحميل */
+        #server-controls {
+            position: fixed;
+            top: 15px;
+            left: 15px;
+            z-index: 9999;
+            display: flex;
+            gap: 8px;
+            transition: opacity 0.3s;
+        }
+        .top-pill {
+            background: rgba(15, 15, 15, 0.85);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 9px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 12px;
+            backdrop-filter: blur(5px);
+        }
+        .top-pill:hover {
+            background: #e50914;
+            border-color: #e50914;
+        }
         /* القائمة الجانبية للحلقات */
         #sidebar {
             position: fixed;
@@ -151,11 +175,34 @@
             background: #e50914;
             border-color: #e50914;
         }
+        /* تنبيه التحميل أو الشاشة السوداء */
+        #status-banner {
+            display: none;
+            position: fixed;
+            bottom: 115px;
+            left: 15px;
+            z-index: 9999;
+            background: rgba(25, 25, 25, 0.92);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 10px 14px;
+            border-radius: 10px;
+            font-size: 12px;
+            max-width: 320px;
+        }
+        #status-banner button {
+            margin-top: 8px;
+            background: #e50914;
+            color: #fff;
+            border: none;
+            padding: 6px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+        }
         .hidden-ui {
             opacity: 0;
             pointer-events: none;
         }
-        /* تخصيص شريط التمرير */
         #episodes-list::-webkit-scrollbar { width: 5px; }
         #episodes-list::-webkit-scrollbar-thumb { background: #444; border-radius: 4px; }
     </style>
@@ -164,7 +211,17 @@
 
 <div id="player-container">
     <button id="menu-btn" onclick="toggleSidebar()">☰ الحلقات (<span id="current-label">م1 - ح1</span>)</button>
-    
+
+    <div id="server-controls">
+        <button class="top-pill" onclick="reloadCurrent()">↻ إعادة تحميل</button>
+        <button class="top-pill" id="server-btn" onclick="switchServer()">السيرفر: Vidrift</button>
+    </div>
+
+    <div id="status-banner">
+        <div id="status-text">إذا استمرت الشاشة سوداء، قد يمنع السيرفر التضمين أو يتطلب فتحه مباشرة.</div>
+        <button onclick="openDirectInNewTab()">فتح في تبويب جديد</button>
+    </div>
+
     <div id="quick-nav">
         <button class="nav-pill" onclick="prevEpisode()">⏮ السابقة</button>
         <button class="nav-pill" onclick="nextEpisode()">التالية ⏭</button>
@@ -179,42 +236,55 @@
         <div id="episodes-list"></div>
     </div>
 
-    <!-- المشغل مع خصائص السماح بالشاشة الكاملة والتشغيل التلقائي -->
-    <iframe 
+    <!-- تم إزالة referrerpolicy="no-referrer" لتفادي حجب السيرفر -->
+    <iframe
         id="video-frame"
         src=""
         allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
         allowfullscreen
         webkitallowfullscreen
-        mozallowfullscreen
-        referrerpolicy="no-referrer">
+        mozallowfullscreen>
     </iframe>
 </div>
 
 <script>
-    // إعدادات المسلسل (TMDB ID: 157061)
     const TMDB_ID = "157061";
-    
-    // تحديد عدد المواسم وعدد الحلقات في كل موسم (يمكنك تعديل الأرقام حسب عدد حلقات المسلسل)
+
+    // عدد المواسم والحلقات (عدّلها حسب المسلسل)
     const seasonsData = {
         1: 10,
         2: 10,
         3: 10
     };
 
+    // السيرفرات المتاحة
+    const servers = [
+        {
+            name: "Vidrift",
+            getUrl: (s, e) => `https://embed.vidrift.net/embed/tv/${TMDB_ID}/${s}/${e}`
+        },
+        {
+            name: "VidSrc",
+            getUrl: (s, e) => `https://vidsrc.xyz/embed/tv/${TMDB_ID}/${s}-${e}`
+        }
+    ];
+
+    let currentServerIndex = 0;
     let currentSeason = 1;
     let currentEpisode = 1;
+    let fallbackTimer;
 
     const iframe = document.getElementById('video-frame');
     const seasonSelect = document.getElementById('season-select');
     const episodesList = document.getElementById('episodes-list');
     const currentLabel = document.getElementById('current-label');
     const sidebar = document.getElementById('sidebar');
+    const serverBtn = document.getElementById('server-btn');
+    const statusBanner = document.getElementById('status-banner');
 
-    // منع النوافذ المنبثقة (Popups) على مستوى الصفحة
+    // منع النوافذ المنبثقة على مستوى الصفحة
     window.open = function() { return null; };
 
-    // تهيئة قائمة المواسم
     function initSeasons() {
         seasonSelect.innerHTML = '';
         for (const season in seasonsData) {
@@ -225,7 +295,6 @@
         }
     }
 
-    // بناء أزرار الحلقات للموسم المحدد
     function renderEpisodes(season) {
         episodesList.innerHTML = '';
         const totalEps = seasonsData[season] || 10;
@@ -238,12 +307,100 @@
         }
     }
 
-    // تحميل الحلقة في المشغل مع تفعيل التشغيل التلقائي والترجمة العربية
+    function getCurrentStreamUrl() {
+        return servers[currentServerIndex].getUrl(currentSeason, currentEpisode);
+    }
+
     function loadEpisode(season, episode) {
         currentSeason = parseInt(season);
         currentEpisode = parseInt(episode);
         seasonSelect.value = currentSeason;
         currentLabel.textContent = `م${currentSeason} - ح${currentEpisode}`;
+        serverBtn.textContent = `السيرفر: ${servers[currentServerIndex].name}`;
+        statusBanner.style.display = 'none';
 
-        // الرابط الأساسي مع معاملات التشغيل التلقائي والترجمة العربية
-        const stream
+        const streamUrl = getCurrentStreamUrl();
+        iframe.removeAttribute('referrerpolicy');
+        iframe.src = streamUrl;
+        renderEpisodes(currentSeason);
+
+        clearTimeout(fallbackTimer);
+        fallbackTimer = setTimeout(() => {
+            statusBanner.style.display = 'block';
+        }, 6000);
+    }
+
+    function reloadCurrent() {
+        loadEpisode(currentSeason, currentEpisode);
+    }
+
+    function switchServer() {
+        currentServerIndex = (currentServerIndex + 1) % servers.length;
+        loadEpisode(currentSeason, currentEpisode);
+    }
+
+    function openDirectInNewTab() {
+        // استعادة window.open مؤقتاً لفتح الرابط المباشر عند طلب المستخدم
+        const nativeOpen = Object.getOwnPropertyDescriptor(window, 'open');
+        delete window.open;
+        window.open(getCurrentStreamUrl(), '_blank', 'noopener,noreferrer');
+        window.open = function() { return null; };
+    }
+
+    function changeSeason() {
+        const selectedSeason = parseInt(seasonSelect.value);
+        renderEpisodes(selectedSeason);
+    }
+
+    function nextEpisode() {
+        const maxEps = seasonsData[currentSeason] || 10;
+        if (currentEpisode < maxEps) {
+            loadEpisode(currentSeason, currentEpisode + 1);
+        } else if (seasonsData[currentSeason + 1]) {
+            loadEpisode(currentSeason + 1, 1);
+        }
+    }
+
+    function prevEpisode() {
+        if (currentEpisode > 1) {
+            loadEpisode(currentSeason, currentEpisode - 1);
+        } else if (currentSeason > 1) {
+            const prevMax = seasonsData[currentSeason - 1];
+            loadEpisode(currentSeason - 1, prevMax);
+        }
+    }
+
+    function toggleSidebar() {
+        sidebar.classList.toggle('open');
+    }
+
+    // إخفاء الأزرار تلقائياً عند عدم تحريك الماوس
+    let uiTimeout;
+    const menuBtn = document.getElementById('menu-btn');
+    const quickNav = document.getElementById('quick-nav');
+    const serverControls = document.getElementById('server-controls');
+
+    function resetUITimer() {
+        menuBtn.classList.remove('hidden-ui');
+        quickNav.classList.remove('hidden-ui');
+        serverControls.classList.remove('hidden-ui');
+        clearTimeout(uiTimeout);
+        uiTimeout = setTimeout(() => {
+            if (!sidebar.classList.contains('open')) {
+                menuBtn.classList.add('hidden-ui');
+                quickNav.classList.add('hidden-ui');
+                serverControls.classList.add('hidden-ui');
+            }
+        }, 3500);
+    }
+
+    document.addEventListener('mousemove', resetUITimer);
+    document.addEventListener('touchstart', resetUITimer);
+
+    initSeasons();
+    loadEpisode(1, 1);
+    resetUITimer();
+</script>
+
+</body>
+</html>
