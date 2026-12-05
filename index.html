@@ -3,92 +3,101 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Game of Thrones - 7movies</title>
+  <title>Game of Thrones - فتح مباشر</title>
   <style>
     * { box-sizing: border-box; }
-    html, body {
+    body {
       margin: 0;
-      padding: 0;
-      width: 100vw;
-      height: 100vh;
-      overflow: hidden;
-      background: #000;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #090d16;
       color: #f8fafc;
       font-family: system-ui, -apple-system, sans-serif;
+      padding: 20px;
     }
-    .stage {
-      position: relative;
-      width: 100vw;
-      height: 100vh;
-      background: #000;
-    }
-    iframe {
+    .card {
       width: 100%;
-      height: 100%;
-      border: 0;
-      display: block;
+      max-width: 680px;
+      background: #111827;
+      border: 1px solid #1f2937;
+      border-radius: 14px;
+      padding: 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
     }
-    .hud {
-      position: fixed;
-      bottom: 16px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 20;
+    h1 {
+      margin: 0 0 8px;
+      font-size: 20px;
+      color: #38bdf8;
+    }
+    .subtitle {
+      margin: 0 0 20px;
+      font-size: 14px;
+      color: #94a3b8;
+      line-height: 1.6;
+    }
+    .row {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-      background: rgba(15, 23, 42, 0.9);
-      padding: 8px 14px;
-      border-radius: 10px;
-      backdrop-filter: blur(6px);
-      opacity: 0.35;
-      transition: opacity 0.25s;
+      gap: 10px;
+      margin-bottom: 16px;
     }
-    .hud:hover {
-      opacity: 1;
-    }
-    button, select, a.btn-link {
+    select, button, a.primary-btn {
       background: #1e293b;
       color: #f8fafc;
-      border: 1px solid #475569;
-      padding: 6px 10px;
-      border-radius: 6px;
+      border: 1px solid #334155;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 14px;
       cursor: pointer;
-      font-size: 13px;
       text-decoration: none;
     }
-    button.active, a.btn-link {
+    button.active {
+      background: #0284c7;
+      border-color: #38bdf8;
+    }
+    a.primary-btn {
       background: #2563eb;
       border-color: #60a5fa;
-    }
-    #statusLabel {
-      font-size: 13px;
       font-weight: bold;
-      color: #38bdf8;
-      padding: 0 6px;
+      display: inline-block;
+    }
+    .url-box {
+      background: #0b1120;
+      border: 1px solid #1e293b;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 12px;
+      color: #cbd5e1;
+      word-break: break-all;
+      margin-bottom: 18px;
+      direction: ltr;
+      text-align: left;
     }
   </style>
 </head>
 <body>
-  <div class="stage" id="stage">
-    <iframe
-      id="videoFrame"
-      src=""
-      allowfullscreen
-      allow="autoplay; fullscreen; encrypted-media"
-      referrerpolicy="no-referrer"
-    ></iframe>
+  <div class="card">
+    <h1 id="episodeTitle">الموسم 1 - الحلقة 1</h1>
+    <p class="subtitle">
+      نظرًا لأن الموقع يرفض العرض داخل الإطار المدمج، يمكنك فتح الحلقة مباشرة في نافذة جديدة أو التنقل بين الحلقات من هنا.
+    </p>
 
-    <div class="hud">
-      <span id="statusLabel">الموسم 1 - الحلقة 1</span>
+    <div class="row">
       <select id="seasonSelect" title="اختر الموسم"></select>
       <select id="episodeSelect" title="اختر الحلقة"></select>
       <button id="prevBtn">السابقة</button>
       <button id="nextBtn">التالية</button>
-      <button id="toggleAutoBtn" class="active">تلقائي: يعمل</button>
-      <button id="fullscreenBtn">ملء الشاشة</button>
-      <a id="openDirectBtn" class="btn-link" href="#" target="_blank" rel="noopener noreferrer">فتح في تبويب</a>
+      <button id="toggleAutoBtn" class="active">تنقل تلقائي: يعمل</button>
+    </div>
+
+    <div class="url-box" id="currentUrlBox"></div>
+
+    <div class="row" style="margin-bottom: 0;">
+      <a id="openEpisodeBtn" class="primary-btn" href="#" target="_blank" rel="noopener noreferrer">
+        فتح الحلقة الآن
+      </a>
     </div>
   </div>
 
@@ -112,16 +121,14 @@
     let autoAdvance = true;
     let timerId = null;
 
-    const frame = document.getElementById("videoFrame");
-    const stage = document.getElementById("stage");
-    const statusLabel = document.getElementById("statusLabel");
+    const episodeTitle = document.getElementById("episodeTitle");
     const seasonSelect = document.getElementById("seasonSelect");
     const episodeSelect = document.getElementById("episodeSelect");
+    const currentUrlBox = document.getElementById("currentUrlBox");
+    const openEpisodeBtn = document.getElementById("openEpisodeBtn");
     const toggleAutoBtn = document.getElementById("toggleAutoBtn");
-    const fullscreenBtn = document.getElementById("fullscreenBtn");
-    const openDirectBtn = document.getElementById("openDirectBtn");
 
-    function buildEpisodeUrl(season, episode) {
+    function getEpisodeUrl(season, episode) {
       return `${BASE_TV_URL}/${season}/${episode}`;
     }
 
@@ -147,14 +154,14 @@
       }
     }
 
-    function playIndex(index) {
+    function selectEpisode(index) {
       currentIndex = (index + playlist.length) % playlist.length;
       const { season, episode } = playlist[currentIndex];
-      const url = buildEpisodeUrl(season, episode);
+      const url = getEpisodeUrl(season, episode);
 
-      frame.src = url;
-      openDirectBtn.href = url;
-      statusLabel.textContent = `الموسم ${season} - الحلقة ${episode}`;
+      episodeTitle.textContent = `الموسم ${season} - الحلقة ${episode}`;
+      currentUrlBox.textContent = url;
+      openEpisodeBtn.href = url;
       seasonSelect.value = season;
       updateEpisodeOptions(season, episode);
 
@@ -165,50 +172,35 @@
       if (timerId) clearInterval(timerId);
       if (!autoAdvance) return;
       timerId = setInterval(() => {
-        playIndex(currentIndex + 1);
+        selectEpisode(currentIndex + 1);
       }, EPISODE_DURATION_MS);
-    }
-
-    function toggleFullscreen() {
-      if (!document.fullscreenElement && stage.requestFullscreen) {
-        stage.requestFullscreen().catch(() => {});
-      } else if (document.fullscreenElement && document.exitFullscreen) {
-        document.exitFullscreen().catch(() => {});
-      }
-    }
-
-    function updateFullscreenButton() {
-      fullscreenBtn.textContent = document.fullscreenElement ? "خروج من ملء الشاشة" : "ملء الشاشة";
     }
 
     seasonSelect.addEventListener("change", () => {
       const s = Number(seasonSelect.value);
       const idx = playlist.findIndex((item) => item.season === s && item.episode === 1);
-      if (idx !== -1) playIndex(idx);
+      if (idx !== -1) selectEpisode(idx);
     });
 
     episodeSelect.addEventListener("change", () => {
       const s = Number(seasonSelect.value);
       const e = Number(episodeSelect.value);
       const idx = playlist.findIndex((item) => item.season === s && item.episode === e);
-      if (idx !== -1) playIndex(idx);
+      if (idx !== -1) selectEpisode(idx);
     });
 
-    document.getElementById("prevBtn").addEventListener("click", () => playIndex(currentIndex - 1));
-    document.getElementById("nextBtn").addEventListener("click", () => playIndex(currentIndex + 1));
+    document.getElementById("prevBtn").addEventListener("click", () => selectEpisode(currentIndex - 1));
+    document.getElementById("nextBtn").addEventListener("click", () => selectEpisode(currentIndex + 1));
 
     toggleAutoBtn.addEventListener("click", () => {
       autoAdvance = !autoAdvance;
-      toggleAutoBtn.textContent = autoAdvance ? "تلقائي: يعمل" : "تلقائي: متوقف";
+      toggleAutoBtn.textContent = autoAdvance ? "تنقل تلقائي: يعمل" : "تنقل تلقائي: متوقف";
       toggleAutoBtn.classList.toggle("active", autoAdvance);
       restartTimer();
     });
 
-    fullscreenBtn.addEventListener("click", toggleFullscreen);
-    document.addEventListener("fullscreenchange", updateFullscreenButton);
-
     initSelectors();
-    playIndex(0);
+    selectEpisode(0);
   </script>
 </body>
 </html>
