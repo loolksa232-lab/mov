@@ -1,5 +1,101 @@
-<div style="position:relative;padding-bottom:56.25%;height:0">
-  <iframe src="https://embed.vidrift.net/embed/tv/157061/1/2"
-    style="position:absolute;inset:0;width:100%;height:100%;border:0"
-    allowfullscreen allow="autoplay; fullscreen"></iframe>
-</div>
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مشغّل الحلقات المتسلسل</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: #0d0f14; color: #f3f4f6; display: flex; flex-direction: column; min-height: 100vh; }
+    .topbar {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+      padding: 12px 16px; background: #161922; border-bottom: 1px solid #262b3d;
+    }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    label { font-size: 13px; color: #cbd5e1; }
+    input {
+      width: 75px; padding: 7px 10px; border-radius: 8px;
+      border: 1px solid #334155; background: #0f172a; color: #fff; text-align: center;
+    }
+    button {
+      padding: 8px 14px; border-radius: 8px; border: none; cursor: pointer;
+      font-weight: 600; font-size: 13px; background: #2563eb; color: #fff; transition: 0.2s;
+    }
+    button:hover { background: #1d4ed8; }
+    button.secondary { background: #334155; }
+    button.secondary:hover { background: #475569; }
+    .status { font-size: 13px; color: #94a3b8; }
+    .player-wrap { position: relative; flex: 1; width: 100%; background: #000; }
+    iframe { width: 100%; height: calc(100vh - 62px); border: 0; display: block; }
+  </style>
+</head>
+<body>
+
+  <div class="topbar">
+    <div class="controls">
+      <label>الموسم: <input type="number" id="seasonInput" min="1" value="1" /></label>
+      <label>الحلقة: <input type="number" id="episodeInput" min="1" value="1" /></label>
+      <button onclick="loadEpisode()">تشغيل</button>
+      <button class="secondary" onclick="prevEpisode()">السابقة</button>
+      <button onclick="nextEpisode()">الحلقة التالية</button>
+      <button class="secondary" onclick="goFullscreen()">ملء الشاشة</button>
+    </div>
+    <div class="status" id="statusText">الموسم 1 - الحلقة 1</div>
+  </div>
+
+  <div class="player-wrap" id="playerWrap">
+    <iframe
+      id="videoFrame"
+      src="https://vidfast.vc/tv/1399/1/1?autoPlay=true"
+      allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
+      allowfullscreen
+      webkitallowfullscreen
+      mozallowfullscreen
+    ></iframe>
+  </div>
+
+  <script>
+    const SHOW_ID = "1399";
+    const seasonInput = document.getElementById("seasonInput");
+    const episodeInput = document.getElementById("episodeInput");
+    const videoFrame = document.getElementById("videoFrame");
+    const statusText = document.getElementById("statusText");
+    const playerWrap = document.getElementById("playerWrap");
+
+    function buildUrl(season, episode) {
+      return `https://vidfast.vc/tv/${SHOW_ID}/${season}/${episode}?autoPlay=true`;
+    }
+
+    function loadEpisode() {
+      const season = Math.max(1, parseInt(seasonInput.value, 10) || 1);
+      const episode = Math.max(1, parseInt(episodeInput.value, 10) || 1);
+      seasonInput.value = season;
+      episodeInput.value = episode;
+
+      videoFrame.src = buildUrl(season, episode);
+      statusText.textContent = `الموسم ${season} - الحلقة ${episode}`;
+    }
+
+    function nextEpisode() {
+      episodeInput.value = (parseInt(episodeInput.value, 10) || 1) + 1;
+      loadEpisode();
+    }
+
+    function prevEpisode() {
+      const current = parseInt(episodeInput.value, 10) || 1;
+      if (current > 1) {
+        episodeInput.value = current - 1;
+        loadEpisode();
+      }
+    }
+
+    function goFullscreen() {
+      if (playerWrap.requestFullscreen) {
+        playerWrap.requestFullscreen();
+      } else if (playerWrap.webkitRequestFullscreen) {
+        playerWrap.webkitRequestFullscreen();
+      }
+    }
+  </script>
+</body>
+</html>
