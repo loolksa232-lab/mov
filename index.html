@@ -3,177 +3,33 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>قائمة الحلقات - 7movies</title>
+    <title>تشغيل تلقائي فوري</title>
     <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body {
-            min-height: 100vh;
-            background: #0b0b0b;
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100vw;
+            height: 100vh;
+            background: #000;
             color: #fff;
             font-family: system-ui, -apple-system, sans-serif;
-            padding: 20px;
-        }
-        .container {
-            max-width: 780px;
-            margin: 0 auto;
-            background: #141414;
-            border: 1px solid #262626;
-            border-radius: 14px;
-            padding: 20px;
-        }
-        .top-bar {
             display: flex;
-            flex-wrap: wrap;
-            gap: 10px;
             align-items: center;
-            justify-content: space-between;
-            margin-bottom: 18px;
-            padding-bottom: 14px;
-            border-bottom: 1px solid #242424;
-        }
-        h1 { font-size: 18px; }
-        .controls {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-            align-items: center;
-            font-size: 13px;
-            color: #ccc;
-        }
-        select {
-            padding: 8px 12px;
-            background: #1e1e1e;
-            color: #fff;
-            border: 1px solid #333;
-            border-radius: 8px;
-            font-size: 13px;
-        }
-        .episodes-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
-            gap: 10px;
-        }
-        .ep-card {
-            background: #1b1b1b;
-            border: 1px solid #2c2c2c;
-            border-radius: 10px;
-            padding: 12px;
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-        }
-        .ep-title {
-            font-size: 14px;
-            font-weight: bold;
-        }
-        .ep-link {
-            display: block;
-            text-align: center;
-            text-decoration: none;
-            background: #e50914;
-            color: #fff;
-            padding: 8px 10px;
-            border-radius: 7px;
-            font-size: 13px;
-            font-weight: bold;
-        }
-        .ep-link:hover { opacity: 0.92; }
-        .ep-params {
-            font-size: 11px;
-            color: #9ad;
-            direction: ltr;
-            text-align: right;
-            word-break: break-all;
+            justify-content: center;
         }
     </style>
 </head>
 <body>
+    <p>جاري فتح المشغل...</p>
 
-<div class="container">
-    <div class="top-bar">
-        <h1>حلقات المسلسل (157061)</h1>
-        <div class="controls">
-            <label for="season-select">الموسم:</label>
-            <select id="season-select" onchange="renderEpisodes()"></select>
+    <script>
+        // ضع هنا رابط الفيلم أو الحلقة المطلوب تشغيله فور الفتح
+        // مثال لفيلم: "https://7movies.ws/movie/157061/watch?autoplay=1"
+        // مثال لحلقة: "https://7movies.ws/tv/157061/watch?season=1&episode=1&autoplay=1"
+        const TARGET_URL = "https://7movies.ws/tv/157061/watch?season=1&episode=1&autoplay=1";
 
-            <label for="open-mode">الفتح:</label>
-            <select id="open-mode" onchange="renderEpisodes()">
-                <option value="self">نفس الصفحة (مباشر)</option>
-                <option value="blank">تبويب جديد</option>
-            </select>
-        </div>
-    </div>
-
-    <div class="episodes-grid" id="episodes-grid"></div>
-</div>
-
-<script>
-    const TMDB_ID = "157061";
-
-    // عدد الحلقات في كل موسم (يمكنك التعديل حسب عدد الحلقات)
-    const seasonsEpisodes = {
-        1: 10,
-        2: 10,
-        3: 10
-    };
-
-    const seasonSelect = document.getElementById("season-select");
-    const openModeSelect = document.getElementById("open-mode");
-    const gridEl = document.getElementById("episodes-grid");
-
-    function buildWatchUrl(season, episode) {
-        return `https://7movies.ws/tv/${TMDB_ID}/watch?season=${season}&episode=${episode}`;
-    }
-
-    function init() {
-        seasonSelect.innerHTML = "";
-        Object.keys(seasonsEpisodes).forEach((s) => {
-            const opt = document.createElement("option");
-            opt.value = s;
-            opt.textContent = `الموسم ${s}`;
-            seasonSelect.appendChild(opt);
-        });
-        renderEpisodes();
-    }
-
-    function renderEpisodes() {
-        const season = parseInt(seasonSelect.value, 10) || 1;
-        const total = seasonsEpisodes[season] || 10;
-        const mode = openModeSelect.value;
-        gridEl.innerHTML = "";
-
-        for (let ep = 1; ep <= total; ep++) {
-            const url = buildWatchUrl(season, ep);
-
-            const card = document.createElement("div");
-            card.className = "ep-card";
-
-            const title = document.createElement("div");
-            title.className = "ep-title";
-            title.textContent = `م${season} - الحلقة ${ep}`;
-
-            const link = document.createElement("a");
-            link.className = "ep-link";
-            link.href = url;
-            link.textContent = "مشاهدة الحلقة";
-            if (mode === "blank") {
-                link.target = "_blank";
-                link.rel = "noopener noreferrer";
-            }
-
-            const meta = document.createElement("div");
-            meta.className = "ep-params";
-            meta.textContent = `?season=${season}&episode=${ep}`;
-
-            card.appendChild(title);
-            card.appendChild(link);
-            card.appendChild(meta);
-            gridEl.appendChild(card);
-        }
-    }
-
-    init();
-</script>
-
+        // انتقال مباشر فوري عند فتح الصفحة بدون تدخل
+        window.location.replace(TARGET_URL);
+    </script>
 </body>
 </html>
