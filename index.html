@@ -1,73 +1,157 @@
-<div id="player-box" style="position:relative;padding-bottom:56.25%;height:0;background:#000;">
-  <iframe id="seriesFrame"
-    src="https://embed.vidrift.net/embed/tv/1399/1/1?title=Game%20of%20Thrones&brand=lokhage&sub=ar"
-    style="position:absolute;inset:0;width:100%;height:100%;border:0;"
-    allowfullscreen allow="autoplay; fullscreen">
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Game of Thrones - Lokhage Player</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body, html {
+      width: 100%; height: 100%; background: #000; overflow: hidden;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    #player-wrapper {
+      position: fixed; inset: 0; width: 100vw; height: 100vh; background: #000;
+    }
+    iframe {
+      width: 100%; height: 100%; border: none; display: block;
+    }
+    #top-bar {
+      position: fixed; top: 15px; right: 15px; z-index: 9999;
+      display: flex; gap: 8px; align-items: center;
+      background: rgba(15, 15, 15, 0.85); backdrop-filter: blur(8px);
+      padding: 8px 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.15);
+      transition: opacity 0.4s ease, transform 0.4s ease;
+    }
+    #top-bar.hidden {
+      opacity: 0; pointer-events: none; transform: translateY(-10px);
+    }
+    select, button {
+      background: #1a1a1a; color: #fff; border: 1px solid #333;
+      padding: 7px 12px; border-radius: 6px; font-size: 14px; cursor: pointer; outline: none;
+    }
+    select:hover, button:hover {
+      border-color: #e50914; background: #252525;
+    }
+    .btn-next {
+      background: #e50914; border-color: #e50914; font-weight: bold;
+    }
+    .btn-next:hover { background: #b20710; }
+  </style>
+</head>
+<body>
+
+<div id="player-wrapper">
+  <div id="top-bar">
+    <select id="season-select" onchange="updateEpisodes()"></select>
+    <select id="episode-select" onchange="loadStream()"></select>
+    <button class="btn-next" onclick="nextEpisode()">الحلقة التالية ⏭</button>
+    <button onclick="toggleFullScreen()">⛶</button>
+  </div>
+
+  <iframe id="stream-frame"
+    allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
+    allowfullscreen
+    referrerpolicy="origin">
   </iframe>
 </div>
 
-<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-  <button type="button" onclick="prevEpisode()">الحلقة السابقة</button>
-  <button type="button" onclick="nextEpisode()">الحلقة التالية</button>
-  <button type="button" onclick="reloadEpisode()">إعادة تحميل الحلقة</button>
-  <label style="margin-inline-start:8px;">
-    <input type="checkbox" id="autoNextToggle" checked>
-    انتقال تلقائي كل (دقيقة):
-  </label>
-  <input type="number" id="autoMinutes" value="50" min="1" max="180" style="width:65px;">
-  <span id="currentEpLabel">الموسم 1 - الحلقة 1</span>
-</div>
-
 <script>
-  const episodes = [
-    { s: 1, e: 1 }, { s: 1, e: 2 }, { s: 1, e: 3 }, { s: 1, e: 4 }, { s: 1, e: 5 },
-    { s: 1, e: 6 }, { s: 1, e: 7 }, { s: 1, e: 8 }, { s: 1, e: 9 }, { s: 1, e: 10 }
-    // أضف باقي المواسم والحلقات هنا بنفس الشكل
-  ];
+  const TMDB_ID = "1399";
+  const SHOW_TITLE = "Game%20of%20Thrones";
+  const BRAND = "lokhage";
+  const SUB = "ar";
 
-  let currentIndex = 0;
-  let autoTimer = null;
+  // عدد الحلقات الفعلي لكل موسم من Game of Thrones
+  const seasonEpisodesCount = {
+    1: 10,
+    2: 10,
+    3: 10,
+    4: 10,
+    5: 10,
+    6: 10,
+    7: 7,
+    8: 6
+  };
 
-  function buildUrl(item) {
-    return `https://embed.vidrift.net/embed/tv/1399/${item.s}/${item.e}?title=Game%20of%20Thrones&brand=lokhage&sub=ar`;
+  const seasonSelect = document.getElementById("season-select");
+  const episodeSelect = document.getElementById("episode-select");
+  const streamFrame = document.getElementById("stream-frame");
+  const topBar = document.getElementById("top-bar");
+
+  // تعبئة المواسم (1 إلى 8)
+  for (let s = 1; s <= 8; s++) {
+    const opt = document.createElement("option");
+    opt.value = s;
+    opt.textContent = `الموسم ${s}`;
+    seasonSelect.appendChild(opt);
   }
 
-  function loadEpisode(index) {
-    if (index < 0 || index >= episodes.length) return;
-    currentIndex = index;
-    const item = episodes[currentIndex];
-    const frame = document.getElementById("seriesFrame");
-    frame.src = buildUrl(item);
-    document.getElementById("currentEpLabel").textContent = `الموسم ${item.s} - الحلقة ${item.e}`;
-    scheduleAutoNext();
+  // تحديث قائمة الحلقات بناءً على الموسم المختار
+  function updateEpisodes() {
+    const season = parseInt(seasonSelect.value);
+    const totalEps = seasonEpisodesCount[season];
+    episodeSelect.innerHTML = "";
+
+    for (let e = 1; e <= totalEps; e++) {
+      const opt = document.createElement("option");
+      opt.value = e;
+      opt.textContent = e === totalEps ? `الحلقة ${e} (الأخيرة)` : `الحلقة ${e}`;
+      episodeSelect.appendChild(opt);
+    }
+    loadStream();
   }
 
+  // تشغيل الرابط بنفس الصيغة المطلوبة
+  function loadStream() {
+    const s = seasonSelect.value;
+    const e = episodeSelect.value;
+    streamFrame.src = `https://embed.vidrift.net/embed/tv/${TMDB_ID}/${s}/${e}?title=${SHOW_TITLE}&brand=${BRAND}&sub=${SUB}`;
+  }
+
+  // الانتقال للحلقة التالية أو الموسم التالي تلقائياً
   function nextEpisode() {
-    if (currentIndex + 1 < episodes.length) {
-      loadEpisode(currentIndex + 1);
+    const currentSeason = parseInt(seasonSelect.value);
+    const currentEp = parseInt(episodeSelect.value);
+    const maxEp = seasonEpisodesCount[currentSeason];
+
+    if (currentEp < maxEp) {
+      episodeSelect.value = currentEp + 1;
+      loadStream();
+    } else if (currentSeason < 8) {
+      seasonSelect.value = currentSeason + 1;
+      updateEpisodes();
     }
   }
 
-  function prevEpisode() {
-    if (currentIndex - 1 >= 0) {
-      loadEpisode(currentIndex - 1);
+  // تفعيل/إلغاء ملء الشاشة
+  function toggleFullScreen() {
+    const elem = document.documentElement;
+    if (!document.fullscreenElement) {
+      elem.requestFullscreen().catch(() => {});
+    } else {
+      document.exitFullscreen().catch(() => {});
     }
   }
 
-  function reloadEpisode() {
-    loadEpisode(currentIndex);
+  // إخفاء شريط التحكم العلوي تلقائياً بعد 3 ثوانٍ من عدم تحريك الماوس أو اللمس
+  let hideTimer;
+  function showControls() {
+    topBar.classList.remove("hidden");
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(() => {
+      topBar.classList.add("hidden");
+    }, 3000);
   }
 
-  function scheduleAutoNext() {
-    clearTimeout(autoTimer);
-    const enabled = document.getElementById("autoNextToggle").checked;
-    const mins = Number(document.getElementById("autoMinutes").value) || 50;
-    if (enabled && currentIndex + 1 < episodes.length) {
-      autoTimer = setTimeout(nextEpisode, mins * 60 * 1000);
-    }
-  }
+  window.addEventListener("mousemove", showControls);
+  window.addEventListener("touchstart", showControls);
+  window.addEventListener("click", showControls);
 
-  document.getElementById("autoNextToggle").addEventListener("change", scheduleAutoNext);
-  document.getElementById("autoMinutes").addEventListener("change", scheduleAutoNext);
-  scheduleAutoNext();
+  // التشغيل الافتراضي (الموسم 1 - الحلقة 1)
+  updateEpisodes();
+  showControls();
 </script>
+
+</body>
+</html>
