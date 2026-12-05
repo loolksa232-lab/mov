@@ -1,35 +1,212 @@
 <!DOCTYPE html>
-<html lang="ar">
+<html lang="ar" dir="rtl">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Watch</title>
-<style>
-* {
-  margin: 0;
-  padding: 0;
-}
-html, body {
-  width: 100%;
-  height: 100%;
-  background: #000;
-  overflow: hidden;
-}
-iframe {
-  width: 100%;
-  height: 100%;
-  border: 0;
-  display: block;
-}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Game of Thrones - تشغيل تلقائي</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: #000;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    .stage {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+    }
+    iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+    .hud {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      background: rgba(15, 23, 42, 0.8);
+      color: #f8fafc;
+      padding: 8px 14px;
+      border-radius: 10px;
+      backdrop-filter: blur(6px);
+      opacity: 0.2;
+      transition: opacity 0.25s;
+    }
+    .hud:hover {
+      opacity: 1;
+    }
+    button, select {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      padding: 6px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    button.active {
+      background: #2563eb;
+      border-color: #60a5fa;
+    }
+    #statusLabel {
+      font-size: 13px;
+      font-weight: bold;
+      color: #38bdf8;
+      padding: 0 6px;
+    }
+  </style>
 </head>
 <body>
+  <div class="stage" id="stage">
+    <iframe
+      id="videoFrame"
+      src=""
+      allowfullscreen
+      allow="autoplay; fullscreen; encrypted-media"
+      referrerpolicy="no-referrer"
+    ></iframe>
 
-<iframe
-src="https://embed.vidrift.net/embed/tv/1399/1/1?title=Game%20of%20Thrones&brand=lokhage&sub=ar"
-allow="autoplay; fullscreen; picture-in-picture"
-allowfullscreen>
-</iframe>
+    <div class="hud">
+      <span id="statusLabel">الموسم 1 - الحلقة 1</span>
+      <select id="seasonSelect" title="اختر الموسم"></select>
+      <select id="episodeSelect" title="اختر الحلقة"></select>
+      <button id="prevBtn">السابقة</button>
+      <button id="nextBtn">التالية</button>
+      <button id="toggleAutoBtn" class="active">تلقائي: يعمل</button>
+      <button id="fullscreenBtn">ملء الشاشة</button>
+    </div>
+  </div>
 
+  <script>
+    // مدة الانتظار قبل الانتقال التلقائي للحلقة التالية (55 دقيقة = 3300000 مللي ثانية)
+    const EPISODE_DURATION_MS = 55 * 60 * 1000;
+
+    // عدد الحلقات في كل موسم من Game of Thrones
+    const seasonsData = {
+      1: 10,
+      2: 10,
+      3: 10,
+      4: 10,
+      5: 10,
+      6: 10,
+      7: 7,
+      8: 6
+    };
+
+    const SHOW_ID = "1399";
+    const BASE_PARAMS = "title=Game%20of%20Thrones&brand=lokhage&sub=ar&autoplay=1";
+
+    // توليد قائمة جميع الحلقات بالترتيب (73 حلقة)
+    const playlist = [];
+    for (const [season, epCount] of Object.entries(seasonsData)) {
+      for (let ep = 1; ep <= epCount; ep++) {
+        playlist.push({ season: Number(season), episode: ep });
+      }
+    }
+
+    let currentIndex = 0;
+    let autoAdvance = true;
+    let timerId = null;
+
+    const frame = document.getElementById("videoFrame");
+    const stage = document.getElementById("stage");
+    const statusLabel = document.getElementById("statusLabel");
+    const seasonSelect = document.getElementById("seasonSelect");
+    const episodeSelect = document.getElementById("episodeSelect");
+    const toggleAutoBtn = document.getElementById("toggleAutoBtn");
+
+    function initSelectors() {
+      for (const season of Object.keys(seasonsData)) {
+        const opt = document.createElement("option");
+        opt.value = season;
+        opt.textContent = `الموسم ${season}`;
+        seasonSelect.appendChild(opt);
+      }
+    }
+
+    function updateEpisodeOptions(season, selectedEp) {
+      episodeSelect.innerHTML = "";
+      const count = seasonsData[season];
+      for (let ep = 1; ep <= count; ep++) {
+        const opt = document.createElement("option");
+        opt.value = ep;
+        opt.textContent = `الحلقة ${ep}`;
+        if (ep === selectedEp) opt.selected = true;
+        episodeSelect.appendChild(opt);
+      }
+    }
+
+    function playIndex(index) {
+      currentIndex = (index + playlist.length) % playlist.length;
+      const { season, episode } = playlist[currentIndex];
+
+      frame.src = `https://embed.vidrift.net/embed/tv/${SHOW_ID}/${season}/${episode}?${BASE_PARAMS}`;
+      statusLabel.textContent = `الموسم ${season} - الحلقة ${episode}`;
+      seasonSelect.value = season;
+      updateEpisodeOptions(season, episode);
+
+      // حفظ آخر حلقة تم الوصول إليها في المتصفح
+      localStorage.setItem("got_last_index", currentIndex);
+      restartTimer();
+    }
+
+    function restartTimer() {
+      if (timerId) clearInterval(timerId);
+      if (!autoAdvance) return;
+      timerId = setInterval(() => {
+        playIndex(currentIndex + 1);
+      }, EPISODE_DURATION_MS);
+    }
+
+    function enterFullscreen() {
+      if (!document.fullscreenElement && stage.requestFullscreen) {
+        stage.requestFullscreen().catch(() => {});
+      }
+    }
+
+    seasonSelect.addEventListener("change", () => {
+      const s = Number(seasonSelect.value);
+      const idx = playlist.findIndex((item) => item.season === s && item.episode === 1);
+      if (idx !== -1) playIndex(idx);
+    });
+
+    episodeSelect.addEventListener("change", () => {
+      const s = Number(seasonSelect.value);
+      const e = Number(episodeSelect.value);
+      const idx = playlist.findIndex((item) => item.season === s && item.episode === e);
+      if (idx !== -1) playIndex(idx);
+    });
+
+    document.getElementById("prevBtn").addEventListener("click", () => playIndex(currentIndex - 1));
+    document.getElementById("nextBtn").addEventListener("click", () => playIndex(currentIndex + 1));
+
+    toggleAutoBtn.addEventListener("click", () => {
+      autoAdvance = !autoAdvance;
+      toggleAutoBtn.textContent = autoAdvance ? "تلقائي: يعمل" : "تلقائي: متوقف";
+      toggleAutoBtn.classList.toggle("active", autoAdvance);
+      restartTimer();
+    });
+
+    document.getElementById("fullscreenBtn").addEventListener("click", enterFullscreen);
+    document.addEventListener("click", enterFullscreen, { once: true });
+
+    // التشغيل الفوري (يستكمل من آخر حلقة أو يبدأ من الموسم 1 الحلقة 1)
+    initSelectors();
+    const savedIndex = Number(localStorage.getItem("got_last_index")) || 0;
+    playIndex(savedIndex);
+  </script>
 </body>
 </html>
