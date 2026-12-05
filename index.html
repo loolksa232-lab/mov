@@ -2,404 +2,177 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>مشغل الحلقات - شاشة كاملة</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>قائمة الحلقات - 7movies</title>
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-        html, body {
-            width: 100vw;
-            height: 100vh;
-            background-color: #000;
-            overflow: hidden;
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            min-height: 100vh;
+            background: #0b0b0b;
+            color: #fff;
             font-family: system-ui, -apple-system, sans-serif;
-            color: #fff;
+            padding: 20px;
         }
-        #player-container {
-            position: relative;
-            width: 100vw;
-            height: 100vh;
+        .container {
+            max-width: 780px;
+            margin: 0 auto;
+            background: #141414;
+            border: 1px solid #262626;
+            border-radius: 14px;
+            padding: 20px;
         }
-        iframe {
-            width: 100%;
-            height: 100%;
-            border: none;
-            display: block;
-        }
-        /* زر فتح قائمة الحلقات */
-        #menu-btn {
-            position: fixed;
-            top: 15px;
-            right: 15px;
-            z-index: 9999;
-            background: rgba(15, 15, 15, 0.85);
-            color: #fff;
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            padding: 10px 16px;
-            border-radius: 8px;
-            cursor: pointer;
-            font-size: 14px;
-            font-weight: bold;
-            backdrop-filter: blur(5px);
-            transition: opacity 0.3s, background 0.2s;
-        }
-        #menu-btn:hover {
-            background: #e50914;
-            border-color: #e50914;
-        }
-        /* زر تبديل السيرفر وإعادة التحميل */
-        #server-controls {
-            position: fixed;
-            top: 15px;
-            left: 15px;
-            z-index: 9999;
+        .top-bar {
             display: flex;
-            gap: 8px;
-            transition: opacity 0.3s;
-        }
-        .top-pill {
-            background: rgba(15, 15, 15, 0.85);
-            color: #fff;
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            padding: 9px 12px;
-            border-radius: 8px;
-            cursor: pointer;
-            font-size: 12px;
-            backdrop-filter: blur(5px);
-        }
-        .top-pill:hover {
-            background: #e50914;
-            border-color: #e50914;
-        }
-        /* القائمة الجانبية للحلقات */
-        #sidebar {
-            position: fixed;
-            top: 0;
-            right: -320px;
-            width: 300px;
-            height: 100vh;
-            background: rgba(12, 12, 12, 0.96);
-            border-left: 1px solid #222;
-            z-index: 10000;
-            transition: right 0.3s ease;
-            display: flex;
-            flex-direction: column;
-            padding: 15px;
-            backdrop-filter: blur(10px);
-        }
-        #sidebar.open {
-            right: 0;
-        }
-        .sidebar-header {
-            display: flex;
-            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
             align-items: center;
-            padding-bottom: 12px;
-            border-bottom: 1px solid #2a2a2a;
-            margin-bottom: 12px;
+            justify-content: space-between;
+            margin-bottom: 18px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid #242424;
         }
-        .close-btn {
-            background: none;
-            border: none;
-            color: #aaa;
-            font-size: 22px;
-            cursor: pointer;
-        }
-        .close-btn:hover {
-            color: #fff;
+        h1 { font-size: 18px; }
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+            font-size: 13px;
+            color: #ccc;
         }
         select {
-            width: 100%;
-            padding: 10px;
+            padding: 8px 12px;
             background: #1e1e1e;
             color: #fff;
             border: 1px solid #333;
-            border-radius: 6px;
-            margin-bottom: 12px;
-            font-size: 14px;
-            outline: none;
-        }
-        #episodes-list {
-            flex: 1;
-            overflow-y: auto;
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 8px;
-            align-content: start;
-        }
-        .ep-btn {
-            background: #1c1c1c;
-            color: #ddd;
-            border: 1px solid #2e2e2e;
-            padding: 12px 5px;
-            border-radius: 6px;
-            cursor: pointer;
+            border-radius: 8px;
             font-size: 13px;
-            text-align: center;
-            transition: 0.2s;
         }
-        .ep-btn:hover {
-            background: #333;
-            color: #fff;
+        .episodes-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+            gap: 10px;
         }
-        .ep-btn.active {
-            background: #e50914;
-            border-color: #e50914;
-            color: #fff;
+        .ep-card {
+            background: #1b1b1b;
+            border: 1px solid #2c2c2c;
+            border-radius: 10px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .ep-title {
+            font-size: 14px;
             font-weight: bold;
         }
-        /* شريط التحكم السفلي السريع (التالي / السابق) */
-        #quick-nav {
-            position: fixed;
-            bottom: 65px;
-            left: 15px;
-            z-index: 9998;
-            display: flex;
-            gap: 8px;
-            transition: opacity 0.3s;
-        }
-        .nav-pill {
-            background: rgba(15, 15, 15, 0.85);
+        .ep-link {
+            display: block;
+            text-align: center;
+            text-decoration: none;
+            background: #e50914;
             color: #fff;
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            padding: 8px 14px;
-            border-radius: 20px;
-            cursor: pointer;
+            padding: 8px 10px;
+            border-radius: 7px;
             font-size: 13px;
-            backdrop-filter: blur(5px);
+            font-weight: bold;
         }
-        .nav-pill:hover {
-            background: #e50914;
-            border-color: #e50914;
+        .ep-link:hover { opacity: 0.92; }
+        .ep-params {
+            font-size: 11px;
+            color: #9ad;
+            direction: ltr;
+            text-align: right;
+            word-break: break-all;
         }
-        /* تنبيه التحميل أو الشاشة السوداء */
-        #status-banner {
-            display: none;
-            position: fixed;
-            bottom: 115px;
-            left: 15px;
-            z-index: 9999;
-            background: rgba(25, 25, 25, 0.92);
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            padding: 10px 14px;
-            border-radius: 10px;
-            font-size: 12px;
-            max-width: 320px;
-        }
-        #status-banner button {
-            margin-top: 8px;
-            background: #e50914;
-            color: #fff;
-            border: none;
-            padding: 6px 10px;
-            border-radius: 6px;
-            cursor: pointer;
-            font-size: 12px;
-        }
-        .hidden-ui {
-            opacity: 0;
-            pointer-events: none;
-        }
-        #episodes-list::-webkit-scrollbar { width: 5px; }
-        #episodes-list::-webkit-scrollbar-thumb { background: #444; border-radius: 4px; }
     </style>
 </head>
 <body>
 
-<div id="player-container">
-    <button id="menu-btn" onclick="toggleSidebar()">☰ الحلقات (<span id="current-label">م1 - ح1</span>)</button>
+<div class="container">
+    <div class="top-bar">
+        <h1>حلقات المسلسل (157061)</h1>
+        <div class="controls">
+            <label for="season-select">الموسم:</label>
+            <select id="season-select" onchange="renderEpisodes()"></select>
 
-    <div id="server-controls">
-        <button class="top-pill" onclick="reloadCurrent()">↻ إعادة تحميل</button>
-        <button class="top-pill" id="server-btn" onclick="switchServer()">السيرفر: Vidrift</button>
-    </div>
-
-    <div id="status-banner">
-        <div id="status-text">إذا استمرت الشاشة سوداء، قد يمنع السيرفر التضمين أو يتطلب فتحه مباشرة.</div>
-        <button onclick="openDirectInNewTab()">فتح في تبويب جديد</button>
-    </div>
-
-    <div id="quick-nav">
-        <button class="nav-pill" onclick="prevEpisode()">⏮ السابقة</button>
-        <button class="nav-pill" onclick="nextEpisode()">التالية ⏭</button>
-    </div>
-
-    <div id="sidebar">
-        <div class="sidebar-header">
-            <strong>قائمة المواسم والحلقات</strong>
-            <button class="close-btn" onclick="toggleSidebar()">✕</button>
+            <label for="open-mode">الفتح:</label>
+            <select id="open-mode" onchange="renderEpisodes()">
+                <option value="self">نفس الصفحة (مباشر)</option>
+                <option value="blank">تبويب جديد</option>
+            </select>
         </div>
-        <select id="season-select" onchange="changeSeason()"></select>
-        <div id="episodes-list"></div>
     </div>
 
-    <!-- تم إزالة referrerpolicy="no-referrer" لتفادي حجب السيرفر -->
-    <iframe
-        id="video-frame"
-        src=""
-        allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
-        allowfullscreen
-        webkitallowfullscreen
-        mozallowfullscreen>
-    </iframe>
+    <div class="episodes-grid" id="episodes-grid"></div>
 </div>
 
 <script>
     const TMDB_ID = "157061";
 
-    // عدد المواسم والحلقات (عدّلها حسب المسلسل)
-    const seasonsData = {
+    // عدد الحلقات في كل موسم (يمكنك التعديل حسب عدد الحلقات)
+    const seasonsEpisodes = {
         1: 10,
         2: 10,
         3: 10
     };
 
-    // السيرفرات المتاحة
-    const servers = [
-        {
-            name: "Vidrift",
-            getUrl: (s, e) => `https://embed.vidrift.net/embed/tv/${TMDB_ID}/${s}/${e}`
-        },
-        {
-            name: "VidSrc",
-            getUrl: (s, e) => `https://vidsrc.xyz/embed/tv/${TMDB_ID}/${s}-${e}`
-        }
-    ];
+    const seasonSelect = document.getElementById("season-select");
+    const openModeSelect = document.getElementById("open-mode");
+    const gridEl = document.getElementById("episodes-grid");
 
-    let currentServerIndex = 0;
-    let currentSeason = 1;
-    let currentEpisode = 1;
-    let fallbackTimer;
+    function buildWatchUrl(season, episode) {
+        return `https://7movies.ws/tv/${TMDB_ID}/watch?season=${season}&episode=${episode}`;
+    }
 
-    const iframe = document.getElementById('video-frame');
-    const seasonSelect = document.getElementById('season-select');
-    const episodesList = document.getElementById('episodes-list');
-    const currentLabel = document.getElementById('current-label');
-    const sidebar = document.getElementById('sidebar');
-    const serverBtn = document.getElementById('server-btn');
-    const statusBanner = document.getElementById('status-banner');
-
-    // منع النوافذ المنبثقة على مستوى الصفحة
-    window.open = function() { return null; };
-
-    function initSeasons() {
-        seasonSelect.innerHTML = '';
-        for (const season in seasonsData) {
-            const opt = document.createElement('option');
-            opt.value = season;
-            opt.textContent = `الموسم ${season}`;
+    function init() {
+        seasonSelect.innerHTML = "";
+        Object.keys(seasonsEpisodes).forEach((s) => {
+            const opt = document.createElement("option");
+            opt.value = s;
+            opt.textContent = `الموسم ${s}`;
             seasonSelect.appendChild(opt);
-        }
+        });
+        renderEpisodes();
     }
 
-    function renderEpisodes(season) {
-        episodesList.innerHTML = '';
-        const totalEps = seasonsData[season] || 10;
-        for (let ep = 1; ep <= totalEps; ep++) {
-            const btn = document.createElement('button');
-            btn.className = 'ep-btn' + (season == currentSeason && ep == currentEpisode ? ' active' : '');
-            btn.textContent = `حلقة ${ep}`;
-            btn.onclick = () => loadEpisode(season, ep);
-            episodesList.appendChild(btn);
-        }
-    }
+    function renderEpisodes() {
+        const season = parseInt(seasonSelect.value, 10) || 1;
+        const total = seasonsEpisodes[season] || 10;
+        const mode = openModeSelect.value;
+        gridEl.innerHTML = "";
 
-    function getCurrentStreamUrl() {
-        return servers[currentServerIndex].getUrl(currentSeason, currentEpisode);
-    }
+        for (let ep = 1; ep <= total; ep++) {
+            const url = buildWatchUrl(season, ep);
 
-    function loadEpisode(season, episode) {
-        currentSeason = parseInt(season);
-        currentEpisode = parseInt(episode);
-        seasonSelect.value = currentSeason;
-        currentLabel.textContent = `م${currentSeason} - ح${currentEpisode}`;
-        serverBtn.textContent = `السيرفر: ${servers[currentServerIndex].name}`;
-        statusBanner.style.display = 'none';
+            const card = document.createElement("div");
+            card.className = "ep-card";
 
-        const streamUrl = getCurrentStreamUrl();
-        iframe.removeAttribute('referrerpolicy');
-        iframe.src = streamUrl;
-        renderEpisodes(currentSeason);
+            const title = document.createElement("div");
+            title.className = "ep-title";
+            title.textContent = `م${season} - الحلقة ${ep}`;
 
-        clearTimeout(fallbackTimer);
-        fallbackTimer = setTimeout(() => {
-            statusBanner.style.display = 'block';
-        }, 6000);
-    }
-
-    function reloadCurrent() {
-        loadEpisode(currentSeason, currentEpisode);
-    }
-
-    function switchServer() {
-        currentServerIndex = (currentServerIndex + 1) % servers.length;
-        loadEpisode(currentSeason, currentEpisode);
-    }
-
-    function openDirectInNewTab() {
-        // استعادة window.open مؤقتاً لفتح الرابط المباشر عند طلب المستخدم
-        const nativeOpen = Object.getOwnPropertyDescriptor(window, 'open');
-        delete window.open;
-        window.open(getCurrentStreamUrl(), '_blank', 'noopener,noreferrer');
-        window.open = function() { return null; };
-    }
-
-    function changeSeason() {
-        const selectedSeason = parseInt(seasonSelect.value);
-        renderEpisodes(selectedSeason);
-    }
-
-    function nextEpisode() {
-        const maxEps = seasonsData[currentSeason] || 10;
-        if (currentEpisode < maxEps) {
-            loadEpisode(currentSeason, currentEpisode + 1);
-        } else if (seasonsData[currentSeason + 1]) {
-            loadEpisode(currentSeason + 1, 1);
-        }
-    }
-
-    function prevEpisode() {
-        if (currentEpisode > 1) {
-            loadEpisode(currentSeason, currentEpisode - 1);
-        } else if (currentSeason > 1) {
-            const prevMax = seasonsData[currentSeason - 1];
-            loadEpisode(currentSeason - 1, prevMax);
-        }
-    }
-
-    function toggleSidebar() {
-        sidebar.classList.toggle('open');
-    }
-
-    // إخفاء الأزرار تلقائياً عند عدم تحريك الماوس
-    let uiTimeout;
-    const menuBtn = document.getElementById('menu-btn');
-    const quickNav = document.getElementById('quick-nav');
-    const serverControls = document.getElementById('server-controls');
-
-    function resetUITimer() {
-        menuBtn.classList.remove('hidden-ui');
-        quickNav.classList.remove('hidden-ui');
-        serverControls.classList.remove('hidden-ui');
-        clearTimeout(uiTimeout);
-        uiTimeout = setTimeout(() => {
-            if (!sidebar.classList.contains('open')) {
-                menuBtn.classList.add('hidden-ui');
-                quickNav.classList.add('hidden-ui');
-                serverControls.classList.add('hidden-ui');
+            const link = document.createElement("a");
+            link.className = "ep-link";
+            link.href = url;
+            link.textContent = "مشاهدة الحلقة";
+            if (mode === "blank") {
+                link.target = "_blank";
+                link.rel = "noopener noreferrer";
             }
-        }, 3500);
+
+            const meta = document.createElement("div");
+            meta.className = "ep-params";
+            meta.textContent = `?season=${season}&episode=${ep}`;
+
+            card.appendChild(title);
+            card.appendChild(link);
+            card.appendChild(meta);
+            gridEl.appendChild(card);
+        }
     }
 
-    document.addEventListener('mousemove', resetUITimer);
-    document.addEventListener('touchstart', resetUITimer);
-
-    initSeasons();
-    loadEpisode(1, 1);
-    resetUITimer();
+    init();
 </script>
 
 </body>
