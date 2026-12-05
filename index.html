@@ -1,530 +1,214 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Game of Thrones | المشاهدة</title>
-
-<style>
-* {
-  box-sizing: border-box;
-}
-
-html, body {
-  margin: 0;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  background: #000;
-  color: white;
-  font-family: system-ui, sans-serif;
-}
-
-.stage {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  background: #000;
-}
-
-iframe {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  border: 0;
-  background: #000;
-}
-
-.hud {
-  position: fixed;
-  bottom: 15px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 20;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: 8px;
-  width: max-content;
-  max-width: 95%;
-  padding: 12px;
-  border-radius: 12px;
-  background: rgba(15,23,42,.92);
-  opacity: .35;
-  transition: opacity .3s;
-}
-
-.hud:hover {
-  opacity: 1;
-}
-
-button, select {
-  background: #1e293b;
-  color: white;
-  border: 1px solid #475569;
-  border-radius: 7px;
-  padding: 8px 12px;
-  font-size: 13px;
-  cursor: pointer;
-}
-
-button.active {
-  background: #2563eb;
-}
-
-#statusLabel {
-  color: #38bdf8;
-  font-size: 13px;
-  font-weight: bold;
-}
-
-@media(max-width:600px) {
-  .hud {
-    width: 96%;
-    bottom: 8px;
-    gap: 5px;
-  }
-
-  button, select {
-    padding: 7px;
-    font-size: 11px;
-  }
-}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Game of Thrones - 7movies</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: #000;
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    .stage {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      background: #000;
+    }
+    iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+    }
+    .hud {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      background: rgba(15, 23, 42, 0.9);
+      padding: 8px 14px;
+      border-radius: 10px;
+      backdrop-filter: blur(6px);
+      opacity: 0.35;
+      transition: opacity 0.25s;
+    }
+    .hud:hover {
+      opacity: 1;
+    }
+    button, select, a.btn-link {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      padding: 6px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+      text-decoration: none;
+    }
+    button.active, a.btn-link {
+      background: #2563eb;
+      border-color: #60a5fa;
+    }
+    #statusLabel {
+      font-size: 13px;
+      font-weight: bold;
+      color: #38bdf8;
+      padding: 0 6px;
+    }
+  </style>
 </head>
-
 <body>
+  <div class="stage" id="stage">
+    <iframe
+      id="videoFrame"
+      src=""
+      allowfullscreen
+      allow="autoplay; fullscreen; encrypted-media"
+      referrerpolicy="no-referrer"
+    ></iframe>
 
-<div class="stage" id="stage">
-
-  <iframe
-    id="videoFrame"
-    src="about:blank"
-    allow="autoplay; fullscreen; encrypted-media"
-    allowfullscreen
-    referrerpolicy="strict-origin-when-cross-origin">
-  </iframe>
-
-  <div class="hud">
-
-    <span id="statusLabel">
-      جاهز للمشاهدة
-    </span>
-
-    <select id="seasonSelect"></select>
-
-    <select id="episodeSelect"></select>
-
-    <button id="prevBtn">السابقة</button>
-
-    <button id="nextBtn">التالية</button>
-
-    <button id="retryBtn">إعادة المحاولة</button>
-
-    <button id="toggleAutoBtn" class="active">
-      تلقائي: يعمل
-    </button>
-
-    <button id="fullscreenBtn">
-      ملء الشاشة
-    </button>
-
+    <div class="hud">
+      <span id="statusLabel">الموسم 1 - الحلقة 1</span>
+      <select id="seasonSelect" title="اختر الموسم"></select>
+      <select id="episodeSelect" title="اختر الحلقة"></select>
+      <button id="prevBtn">السابقة</button>
+      <button id="nextBtn">التالية</button>
+      <button id="toggleAutoBtn" class="active">تلقائي: يعمل</button>
+      <button id="fullscreenBtn">ملء الشاشة</button>
+      <a id="openDirectBtn" class="btn-link" href="#" target="_blank" rel="noopener noreferrer">فتح في تبويب</a>
+    </div>
   </div>
 
-</div>
-
-<script>
-
-// ===================================
-// الإعدادات
-// ===================================
-
-const SHOW_ID = "1399";
-
-const EPISODE_DURATION_MS = 55 * 60 * 1000;
-
-const RETRY_DELAY_MS = 10000;
-
-const MAX_RETRIES = 5;
-
-// أدخل قالب التضمين الرسمي من مزود البث.
-// يجب أن يحتوي على {show} و {season} و {episode}.
-// مثال توضيحي فقط، وليس رابطاً صالحاً للبث.
-const OFFICIAL_EMBED_URL = "";
-
-const seasonsData = {
-  1: 10,
-  2: 10,
-  3: 10,
-  4: 10,
-  5: 10,
-  6: 10,
-  7: 7,
-  8: 6
-};
-
-// ===================================
-// قائمة الحلقات
-// ===================================
-
-const playlist = [];
-
-for (const [season, count] of Object.entries(seasonsData)) {
-  for (let episode = 1; episode <= count; episode++) {
-    playlist.push({
-      season: Number(season),
-      episode
-    });
-  }
-}
-
-// ===================================
-// المتغيرات
-// ===================================
-
-let currentIndex = 0;
-let autoAdvance = true;
-let episodeTimer = null;
-let retryTimer = null;
-let retryCount = 0;
-let isOffline = false;
-
-// ===================================
-// عناصر الصفحة
-// ===================================
-
-const frame = document.getElementById("videoFrame");
-
-const stage = document.getElementById("stage");
-
-const statusLabel = document.getElementById("statusLabel");
-
-const seasonSelect = document.getElementById("seasonSelect");
-
-const episodeSelect = document.getElementById("episodeSelect");
-
-const toggleAutoBtn = document.getElementById("toggleAutoBtn");
-
-// ===================================
-// بناء رابط الحلقة
-// ===================================
-
-function buildEpisodeUrl(season, episode) {
-
-  if (!OFFICIAL_EMBED_URL) {
-    throw new Error("لم يتم إدخال رابط المشغل الرسمي");
-  }
-
-  return OFFICIAL_EMBED_URL
-    .replace("{show}", encodeURIComponent(SHOW_ID))
-    .replace("{season}", encodeURIComponent(season))
-    .replace("{episode}", encodeURIComponent(episode));
-}
-
-// ===================================
-// قوائم الاختيار
-// ===================================
-
-function initSelectors() {
-
-  for (const season of Object.keys(seasonsData)) {
-
-    const option = document.createElement("option");
-
-    option.value = season;
-
-    option.textContent = `الموسم ${season}`;
-
-    seasonSelect.appendChild(option);
-  }
-}
-
-function updateEpisodeOptions(season, selectedEpisode) {
-
-  episodeSelect.innerHTML = "";
-
-  for (let ep = 1; ep <= seasonsData[season]; ep++) {
-
-    const option = document.createElement("option");
-
-    option.value = ep;
-
-    option.textContent = `الحلقة ${ep}`;
-
-    option.selected = ep === selectedEpisode;
-
-    episodeSelect.appendChild(option);
-  }
-}
-
-// ===================================
-// تشغيل الحلقة
-// ===================================
-
-function playIndex(index) {
-
-  currentIndex =
-    (index + playlist.length) % playlist.length;
-
-  const item = playlist[currentIndex];
-
-  clearTimeout(retryTimer);
-
-  retryCount = 0;
-
-  try {
-
-    frame.src = buildEpisodeUrl(
-      item.season,
-      item.episode
-    );
-
-    statusLabel.textContent =
-      `الموسم ${item.season} - الحلقة ${item.episode}`;
-
-    seasonSelect.value = item.season;
-
-    updateEpisodeOptions(
-      item.season,
-      item.episode
-    );
-
-    localStorage.setItem(
-      "got_last_index",
-      currentIndex
-    );
-
-    restartTimer();
-
-  } catch (error) {
-
-    statusLabel.textContent =
-      "أدخل رابط المشغل الرسمي أولاً";
-
-    console.error(error);
-  }
-}
-
-// ===================================
-// مؤقت الحلقة
-// ===================================
-
-function restartTimer() {
-
-  clearTimeout(episodeTimer);
-
-  if (!autoAdvance || isOffline) return;
-
-  episodeTimer = setTimeout(() => {
-
-    playIndex(currentIndex + 1);
-
-  }, EPISODE_DURATION_MS);
-}
-
-// ===================================
-// إعادة المحاولة
-// ===================================
-
-function retryCurrentEpisode() {
-
-  if (isOffline) {
-    statusLabel.textContent = "تحقق من اتصال الإنترنت";
-    return;
-  }
-
-  if (retryCount >= MAX_RETRIES) {
-
-    statusLabel.textContent =
-      "انتهت المحاولات - أعد المحاولة يدوياً";
-
-    return;
-  }
-
-  retryCount++;
-
-  clearTimeout(retryTimer);
-
-  statusLabel.textContent =
-    `إعادة المحاولة ${retryCount}/${MAX_RETRIES}`;
-
-  retryTimer = setTimeout(() => {
-
-    const item = playlist[currentIndex];
-
-    try {
-
-      frame.src = buildEpisodeUrl(
-        item.season,
-        item.episode
-      );
-
-    } catch (error) {
-
-      statusLabel.textContent =
-        "رابط المشغل غير مضبوط";
+  <script>
+    const EPISODE_DURATION_MS = 55 * 60 * 1000;
+    const BASE_TV_URL = "https://7movies.ws/tv/1399";
+
+    const seasonsData = {
+      1: 10, 2: 10, 3: 10, 4: 10,
+      5: 10, 6: 10, 7: 7, 8: 6
+    };
+
+    const playlist = [];
+    for (const [season, epCount] of Object.entries(seasonsData)) {
+      for (let ep = 1; ep <= epCount; ep++) {
+        playlist.push({ season: Number(season), episode: ep });
+      }
     }
 
-  }, RETRY_DELAY_MS);
-}
+    let currentIndex = 0;
+    let autoAdvance = true;
+    let timerId = null;
 
-// ===================================
-// مراقبة الإنترنت
-// ===================================
+    const frame = document.getElementById("videoFrame");
+    const stage = document.getElementById("stage");
+    const statusLabel = document.getElementById("statusLabel");
+    const seasonSelect = document.getElementById("seasonSelect");
+    const episodeSelect = document.getElementById("episodeSelect");
+    const toggleAutoBtn = document.getElementById("toggleAutoBtn");
+    const fullscreenBtn = document.getElementById("fullscreenBtn");
+    const openDirectBtn = document.getElementById("openDirectBtn");
 
-window.addEventListener("offline", () => {
+    function buildEpisodeUrl(season, episode) {
+      return `${BASE_TV_URL}/${season}/${episode}`;
+    }
 
-  isOffline = true;
+    function initSelectors() {
+      seasonSelect.innerHTML = "";
+      for (const season of Object.keys(seasonsData)) {
+        const opt = document.createElement("option");
+        opt.value = season;
+        opt.textContent = `الموسم ${season}`;
+        seasonSelect.appendChild(opt);
+      }
+    }
 
-  clearTimeout(episodeTimer);
+    function updateEpisodeOptions(season, selectedEp) {
+      episodeSelect.innerHTML = "";
+      const count = seasonsData[season];
+      for (let ep = 1; ep <= count; ep++) {
+        const opt = document.createElement("option");
+        opt.value = ep;
+        opt.textContent = `الحلقة ${ep}`;
+        if (ep === selectedEp) opt.selected = true;
+        episodeSelect.appendChild(opt);
+      }
+    }
 
-  statusLabel.textContent =
-    "انقطع اتصال الإنترنت";
+    function playIndex(index) {
+      currentIndex = (index + playlist.length) % playlist.length;
+      const { season, episode } = playlist[currentIndex];
+      const url = buildEpisodeUrl(season, episode);
 
-});
+      frame.src = url;
+      openDirectBtn.href = url;
+      statusLabel.textContent = `الموسم ${season} - الحلقة ${episode}`;
+      seasonSelect.value = season;
+      updateEpisodeOptions(season, episode);
 
-window.addEventListener("online", () => {
+      restartTimer();
+    }
 
-  isOffline = false;
+    function restartTimer() {
+      if (timerId) clearInterval(timerId);
+      if (!autoAdvance) return;
+      timerId = setInterval(() => {
+        playIndex(currentIndex + 1);
+      }, EPISODE_DURATION_MS);
+    }
 
-  retryCount = 0;
+    function toggleFullscreen() {
+      if (!document.fullscreenElement && stage.requestFullscreen) {
+        stage.requestFullscreen().catch(() => {});
+      } else if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
 
-  statusLabel.textContent =
-    "عاد اتصال الإنترنت";
+    function updateFullscreenButton() {
+      fullscreenBtn.textContent = document.fullscreenElement ? "خروج من ملء الشاشة" : "ملء الشاشة";
+    }
 
-  retryCurrentEpisode();
+    seasonSelect.addEventListener("change", () => {
+      const s = Number(seasonSelect.value);
+      const idx = playlist.findIndex((item) => item.season === s && item.episode === 1);
+      if (idx !== -1) playIndex(idx);
+    });
 
-});
+    episodeSelect.addEventListener("change", () => {
+      const s = Number(seasonSelect.value);
+      const e = Number(episodeSelect.value);
+      const idx = playlist.findIndex((item) => item.season === s && item.episode === e);
+      if (idx !== -1) playIndex(idx);
+    });
 
-// ===================================
-// أزرار التنقل
-// ===================================
+    document.getElementById("prevBtn").addEventListener("click", () => playIndex(currentIndex - 1));
+    document.getElementById("nextBtn").addEventListener("click", () => playIndex(currentIndex + 1));
 
-document.getElementById("prevBtn")
-.addEventListener("click", () => {
+    toggleAutoBtn.addEventListener("click", () => {
+      autoAdvance = !autoAdvance;
+      toggleAutoBtn.textContent = autoAdvance ? "تلقائي: يعمل" : "تلقائي: متوقف";
+      toggleAutoBtn.classList.toggle("active", autoAdvance);
+      restartTimer();
+    });
 
-  playIndex(currentIndex - 1);
+    fullscreenBtn.addEventListener("click", toggleFullscreen);
+    document.addEventListener("fullscreenchange", updateFullscreenButton);
 
-});
-
-document.getElementById("nextBtn")
-.addEventListener("click", () => {
-
-  playIndex(currentIndex + 1);
-
-});
-
-document.getElementById("retryBtn")
-.addEventListener("click", () => {
-
-  retryCount = 0;
-
-  retryCurrentEpisode();
-
-});
-
-// ===================================
-// اختيار الموسم والحلقة
-// ===================================
-
-seasonSelect.addEventListener("change", () => {
-
-  const season = Number(seasonSelect.value);
-
-  const index = playlist.findIndex(
-    item => item.season === season &&
-            item.episode === 1
-  );
-
-  if (index !== -1) playIndex(index);
-
-});
-
-episodeSelect.addEventListener("change", () => {
-
-  const season = Number(seasonSelect.value);
-
-  const episode = Number(episodeSelect.value);
-
-  const index = playlist.findIndex(
-    item => item.season === season &&
-            item.episode === episode
-  );
-
-  if (index !== -1) playIndex(index);
-
-});
-
-// ===================================
-// التشغيل التلقائي
-// ===================================
-
-toggleAutoBtn.addEventListener("click", () => {
-
-  autoAdvance = !autoAdvance;
-
-  toggleAutoBtn.textContent =
-    autoAdvance ? "تلقائي: يعمل" : "تلقائي: متوقف";
-
-  toggleAutoBtn.classList.toggle(
-    "active",
-    autoAdvance
-  );
-
-  restartTimer();
-
-});
-
-// ===================================
-// ملء الشاشة
-// ===================================
-
-document.getElementById("fullscreenBtn")
-.addEventListener("click", () => {
-
-  if (!document.fullscreenElement) {
-
-    stage.requestFullscreen?.().catch(() => {});
-
-  } else {
-
-    document.exitFullscreen?.();
-
-  }
-
-});
-
-// ===================================
-// حفظ واستعادة آخر حلقة
-// ===================================
-
-initSelectors();
-
-const savedIndex = Number(
-  localStorage.getItem("got_last_index")
-);
-
-const initialIndex =
-  Number.isInteger(savedIndex) &&
-  savedIndex >= 0 &&
-  savedIndex < playlist.length
-    ? savedIndex
-    : 0;
-
-if (OFFICIAL_EMBED_URL) {
-
-  playIndex(initialIndex);
-
-} else {
-
-  statusLabel.textContent =
-    "بانتظار رابط التضمين الرسمي";
-
-}
-
-</script>
-
+    initSelectors();
+    playIndex(0);
+  </script>
 </body>
 </html>
