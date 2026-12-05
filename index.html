@@ -1,249 +1,73 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Game of Thrones - مشغل التحكم بالنافذة</title>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: #090d16;
-      color: #f8fafc;
-      font-family: system-ui, -apple-system, sans-serif;
-      padding: 20px;
+<div id="player-box" style="position:relative;padding-bottom:56.25%;height:0;background:#000;">
+  <iframe id="seriesFrame"
+    src="https://embed.vidrift.net/embed/tv/1399/1/1?title=Game%20of%20Thrones&brand=lokhage&sub=ar"
+    style="position:absolute;inset:0;width:100%;height:100%;border:0;"
+    allowfullscreen allow="autoplay; fullscreen">
+  </iframe>
+</div>
+
+<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+  <button type="button" onclick="prevEpisode()">الحلقة السابقة</button>
+  <button type="button" onclick="nextEpisode()">الحلقة التالية</button>
+  <button type="button" onclick="reloadEpisode()">إعادة تحميل الحلقة</button>
+  <label style="margin-inline-start:8px;">
+    <input type="checkbox" id="autoNextToggle" checked>
+    انتقال تلقائي كل (دقيقة):
+  </label>
+  <input type="number" id="autoMinutes" value="50" min="1" max="180" style="width:65px;">
+  <span id="currentEpLabel">الموسم 1 - الحلقة 1</span>
+</div>
+
+<script>
+  const episodes = [
+    { s: 1, e: 1 }, { s: 1, e: 2 }, { s: 1, e: 3 }, { s: 1, e: 4 }, { s: 1, e: 5 },
+    { s: 1, e: 6 }, { s: 1, e: 7 }, { s: 1, e: 8 }, { s: 1, e: 9 }, { s: 1, e: 10 }
+    // أضف باقي المواسم والحلقات هنا بنفس الشكل
+  ];
+
+  let currentIndex = 0;
+  let autoTimer = null;
+
+  function buildUrl(item) {
+    return `https://embed.vidrift.net/embed/tv/1399/${item.s}/${item.e}?title=Game%20of%20Thrones&brand=lokhage&sub=ar`;
+  }
+
+  function loadEpisode(index) {
+    if (index < 0 || index >= episodes.length) return;
+    currentIndex = index;
+    const item = episodes[currentIndex];
+    const frame = document.getElementById("seriesFrame");
+    frame.src = buildUrl(item);
+    document.getElementById("currentEpLabel").textContent = `الموسم ${item.s} - الحلقة ${item.e}`;
+    scheduleAutoNext();
+  }
+
+  function nextEpisode() {
+    if (currentIndex + 1 < episodes.length) {
+      loadEpisode(currentIndex + 1);
     }
-    .panel {
-      width: 100%;
-      max-width: 720px;
-      background: #111827;
-      border: 1px solid #1f2937;
-      border-radius: 14px;
-      padding: 24px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+  }
+
+  function prevEpisode() {
+    if (currentIndex - 1 >= 0) {
+      loadEpisode(currentIndex - 1);
     }
-    h1 {
-      margin: 0 0 8px;
-      font-size: 20px;
-      color: #38bdf8;
+  }
+
+  function reloadEpisode() {
+    loadEpisode(currentIndex);
+  }
+
+  function scheduleAutoNext() {
+    clearTimeout(autoTimer);
+    const enabled = document.getElementById("autoNextToggle").checked;
+    const mins = Number(document.getElementById("autoMinutes").value) || 50;
+    if (enabled && currentIndex + 1 < episodes.length) {
+      autoTimer = setTimeout(nextEpisode, mins * 60 * 1000);
     }
-    .desc {
-      margin: 0 0 18px;
-      font-size: 14px;
-      color: #94a3b8;
-      line-height: 1.6;
-    }
-    .controls {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-bottom: 16px;
-    }
-    select, button {
-      background: #1e293b;
-      color: #f8fafc;
-      border: 1px solid #334155;
-      padding: 10px 14px;
-      border-radius: 8px;
-      font-size: 14px;
-      cursor: pointer;
-    }
-    button.primary {
-      background: #2563eb;
-      border-color: #60a5fa;
-      font-weight: bold;
-    }
-    button.active {
-      background: #0284c7;
-      border-color: #38bdf8;
-    }
-    .info-box {
-      background: #0b1120;
-      border: 1px solid #1e293b;
-      border-radius: 8px;
-      padding: 12px;
-      font-size: 13px;
-      color: #cbd5e1;
-      margin-bottom: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .url-text {
-      direction: ltr;
-      text-align: left;
-      color: #7dd3fc;
-      word-break: break-all;
-    }
-    .timer-text {
-      color: #fbbf24;
-      font-weight: bold;
-    }
-  </style>
-</head>
-<body>
-  <div class="panel">
-    <h1 id="statusTitle">الموسم 1 - الحلقة 1</h1>
-    <p class="desc">
-      اضغط على <strong>بدء التشغيل في نافذة</strong> مرة واحدة؛ وسيقوم هذا الكود بتغيير الرابط داخل نفس النافذة تلقائيًا من حلقة لأخرى دون توقف.
-    </p>
+  }
 
-    <div class="controls">
-      <button id="launchBtn" class="primary">بدء التشغيل في نافذة</button>
-      <select id="seasonSelect" title="اختر الموسم"></select>
-      <select id="episodeSelect" title="اختر الحلقة"></select>
-      <button id="prevBtn">السابقة</button>
-      <button id="nextBtn">التالية</button>
-      <button id="toggleAutoBtn" class="active">التبديل التلقائي: يعمل</button>
-    </div>
-
-    <div class="info-box">
-      <div class="url-text" id="urlDisplay">https://7movies.ws/tv/1399/1/1</div>
-      <div class="timer-text" id="countdownDisplay">الانتقال التلقائي خلال: 55:00</div>
-    </div>
-  </div>
-
-  <script>
-    // مدة كل حلقة بالثواني (55 دقيقة = 3300 ثانية)
-    const EPISODE_SECONDS = 55 * 60;
-    const BASE_URL = "https://7movies.ws/tv/1399";
-    const WINDOW_NAME = "tv_auto_player_window";
-
-    const seasonsData = {
-      1: 10, 2: 10, 3: 10, 4: 10,
-      5: 10, 6: 10, 7: 7, 8: 6
-    };
-
-    const playlist = [];
-    for (const [season, epCount] of Object.entries(seasonsData)) {
-      for (let ep = 1; ep <= epCount; ep++) {
-        playlist.push({ season: Number(season), episode: ep });
-      }
-    }
-
-    let currentIndex = 0;
-    let autoAdvance = true;
-    let remainingSeconds = EPISODE_SECONDS;
-    let tickInterval = null;
-    let playerWin = null;
-
-    const statusTitle = document.getElementById("statusTitle");
-    const seasonSelect = document.getElementById("seasonSelect");
-    const episodeSelect = document.getElementById("episodeSelect");
-    const urlDisplay = document.getElementById("urlDisplay");
-    const countdownDisplay = document.getElementById("countdownDisplay");
-    const toggleAutoBtn = document.getElementById("toggleAutoBtn");
-
-    function buildUrl(season, episode) {
-      return `${BASE_URL}/${season}/${episode}`;
-    }
-
-    function initSelectors() {
-      seasonSelect.innerHTML = "";
-      for (const season of Object.keys(seasonsData)) {
-        const opt = document.createElement("option");
-        opt.value = season;
-        opt.textContent = `الموسم ${season}`;
-        seasonSelect.appendChild(opt);
-      }
-    }
-
-    function updateEpisodeOptions(season, selectedEp) {
-      episodeSelect.innerHTML = "";
-      const count = seasonsData[season];
-      for (let ep = 1; ep <= count; ep++) {
-        const opt = document.createElement("option");
-        opt.value = ep;
-        opt.textContent = `الحلقة ${ep}`;
-        if (ep === selectedEp) opt.selected = true;
-        episodeSelect.appendChild(opt);
-      }
-    }
-
-    function formatTime(sec) {
-      const m = Math.floor(sec / 60);
-      const s = sec % 60;
-      return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
-    }
-
-    function openOrNavigateWindow(url) {
-      // يفتح نافذة واحدة ويحدّث رابطها في كل مرة دون فتح تبويبات متعددة
-      playerWin = window.open(url, WINDOW_NAME);
-      if (playerWin) {
-        playerWin.focus();
-      }
-    }
-
-    function goToEpisode(index, shouldNavigate = true) {
-      currentIndex = (index + playlist.length) % playlist.length;
-      const { season, episode } = playlist[currentIndex];
-      const url = buildUrl(season, episode);
-
-      statusTitle.textContent = `الموسم ${season} - الحلقة ${episode}`;
-      urlDisplay.textContent = url;
-      seasonSelect.value = season;
-      updateEpisodeOptions(season, episode);
-
-      remainingSeconds = EPISODE_SECONDS;
-      countdownDisplay.textContent = autoAdvance
-        ? `الانتقال التلقائي خلال: ${formatTime(remainingSeconds)}`
-        : "التبديل التلقائي متوقف";
-
-      if (shouldNavigate) {
-        openOrNavigateWindow(url);
-      }
-    }
-
-    function startCountdown() {
-      if (tickInterval) clearInterval(tickInterval);
-      tickInterval = setInterval(() => {
-        if (!autoAdvance) return;
-
-        remainingSeconds -= 1;
-        countdownDisplay.textContent = `الانتقال التلقائي خلال: ${formatTime(remainingSeconds)}`;
-
-        if (remainingSeconds <= 0) {
-          goToEpisode(currentIndex + 1, true);
-        }
-      }, 1000);
-    }
-
-    document.getElementById("launchBtn").addEventListener("click", () => {
-      goToEpisode(currentIndex, true);
-    });
-
-    seasonSelect.addEventListener("change", () => {
-      const s = Number(seasonSelect.value);
-      const idx = playlist.findIndex((item) => item.season === s && item.episode === 1);
-      if (idx !== -1) goToEpisode(idx, true);
-    });
-
-    episodeSelect.addEventListener("change", () => {
-      const s = Number(seasonSelect.value);
-      const e = Number(episodeSelect.value);
-      const idx = playlist.findIndex((item) => item.season === s && item.episode === e);
-      if (idx !== -1) goToEpisode(idx, true);
-    });
-
-    document.getElementById("prevBtn").addEventListener("click", () => goToEpisode(currentIndex - 1, true));
-    document.getElementById("nextBtn").addEventListener("click", () => goToEpisode(currentIndex + 1, true));
-
-    toggleAutoBtn.addEventListener("click", () => {
-      autoAdvance = !autoAdvance;
-      toggleAutoBtn.textContent = autoAdvance ? "التبديل التلقائي: يعمل" : "التبديل التلقائي: متوقف";
-      toggleAutoBtn.classList.toggle("active", autoAdvance);
-      countdownDisplay.textContent = autoAdvance
-        ? `الانتقال التلقائي خلال: ${formatTime(remainingSeconds)}`
-        : "التبديل التلقائي متوقف";
-    });
-
-    initSelectors();
-    goToEpisode(0, false);
-    startCountdown();
-  </script>
-</body>
-</html>
+  document.getElementById("autoNextToggle").addEventListener("change", scheduleAutoNext);
+  document.getElementById("autoMinutes").addEventListener("change", scheduleAutoNext);
+  scheduleAutoNext();
+</script>
