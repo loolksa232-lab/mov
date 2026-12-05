@@ -1,157 +1,229 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Game of Thrones - Lokhage Player</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مشغل حلقات Game - HLS</title>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
   <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body, html {
-      width: 100%; height: 100%; background: #000; overflow: hidden;
-      font-family: system-ui, -apple-system, sans-serif;
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
     }
-    #player-wrapper {
-      position: fixed; inset: 0; width: 100vw; height: 100vh; background: #000;
+    body {
+      margin: 0;
+      background: #0f1117;
+      color: #f1f5f9;
+      padding: 20px;
     }
-    iframe {
-      width: 100%; height: 100%; border: none; display: block;
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
     }
-    #top-bar {
-      position: fixed; top: 15px; right: 15px; z-index: 9999;
-      display: flex; gap: 8px; align-items: center;
-      background: rgba(15, 15, 15, 0.85); backdrop-filter: blur(8px);
-      padding: 8px 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.15);
-      transition: opacity 0.4s ease, transform 0.4s ease;
+    h1 {
+      font-size: 1.4rem;
+      margin-bottom: 14px;
     }
-    #top-bar.hidden {
-      opacity: 0; pointer-events: none; transform: translateY(-10px);
+    .player-box {
+      position: relative;
+      background: #000;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid #262b38;
     }
-    select, button {
-      background: #1a1a1a; color: #fff; border: 1px solid #333;
-      padding: 7px 12px; border-radius: 6px; font-size: 14px; cursor: pointer; outline: none;
+    video {
+      width: 100%;
+      max-height: 70vh;
+      display: block;
+      background: #000;
     }
-    select:hover, button:hover {
-      border-color: #e50914; background: #252525;
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      background: #171a24;
+      padding: 12px 16px;
+      border-top: 1px solid #262b38;
     }
-    .btn-next {
-      background: #e50914; border-color: #e50914; font-weight: bold;
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
     }
-    .btn-next:hover { background: #b20710; }
+    button, label.toggle {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    button.secondary {
+      background: #282e3f;
+    }
+    button:hover {
+      filter: brightness(1.1);
+    }
+    label.toggle {
+      background: #1f2433;
+      border: 1px solid #333b52;
+      cursor: pointer;
+    }
+    .status {
+      font-size: 0.85rem;
+      color: #94a3b8;
+    }
+    .episodes {
+      margin-top: 18px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 10px;
+    }
+    .ep-btn {
+      width: 100%;
+      justify-content: center;
+      background: #1a1f2e;
+      border: 1px solid #2c344a;
+      padding: 10px;
+    }
+    .ep-btn.active {
+      background: #16a34a;
+      border-color: #22c55e;
+      font-weight: bold;
+    }
   </style>
 </head>
 <body>
+  <div class="container">
+    <h1 id="currentTitle">الحلقة 1</h1>
 
-<div id="player-wrapper">
-  <div id="top-bar">
-    <select id="season-select" onchange="updateEpisodes()"></select>
-    <select id="episode-select" onchange="loadStream()"></select>
-    <button class="btn-next" onclick="nextEpisode()">الحلقة التالية ⏭</button>
-    <button onclick="toggleFullScreen()">⛶</button>
+    <div class="player-box" id="playerBox">
+      <video id="video" controls playsinline autoplay></video>
+      <div class="controls">
+        <div class="btn-group">
+          <button class="secondary" id="prevBtn">السابقة</button>
+          <button class="secondary" id="nextBtn">التالية</button>
+          <button id="fullscreenBtn">ملء الشاشة</button>
+          <label class="toggle">
+            <input type="checkbox" id="autoNextToggle" checked />
+            تشغيل متواصل تلقائي
+          </label>
+        </div>
+        <div class="status" id="statusText">جاهز</div>
+      </div>
+    </div>
+
+    <div class="episodes" id="episodesList"></div>
   </div>
 
-  <iframe id="stream-frame"
-    allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
-    allowfullscreen
-    referrerpolicy="origin">
-  </iframe>
-</div>
+  <script>
+    const episodes = [
+      "https://serv-stream-cdn35.cdn-video.xyz/hls2/01/00083/3i2hlfcqdszr_,l,n,h,x,.urlset/master.m3u8?t=sSRujlgFRdJoo4bfUIhRq05oox790zla69pzqLQLEnM&s=1796436830&e=86400&f=416531&srv=c29&i=0.0&sp=4000&p1=serv-stream-cdn35&p2=serv-stream-cdn35",
+      "https://serv-stream-cdn26.cdn-video.xyz/hls2/02/00083/haybdna9hi1d_,l,n,h,x,.urlset/master.m3u8?t=rPW0HIogH7eUoSwceb1FneEZ_IFd4w5frZIv5Xst3qY&s=1796436908&e=86400&f=416532&srv=c13&i=0.0&sp=4000&p1=serv-stream-cdn26&p2=serv-stream-cdn26",
+      "https://serv-stream-cdn56.cdn-video.xyz/hls2/01/00083/h64v8b2l6hng_,l,n,h,x,.urlset/master.m3u8?t=NV7q6afNbPPgYEE-3gDSGZ7cmNw7v7cxXw9qkRclrd4&s=1796436923&e=86400&f=416533&srv=c29&i=0.0&sp=4000&p1=serv-stream-cdn56&p2=serv-stream-cdn56",
+      "https://serv-stream-cdn3.cdn-video.xyz/hls2/01/00083/tvw0ajwxj1px_,l,n,h,x,.urlset/master.m3u8?t=bPj3v_4_Y7Hao8ggTT243sq97egx-0DEOy-dHIu8pYE&s=1796436944&e=86400&f=416534&srv=c29&i=0.0&sp=4000&p1=serv-stream-cdn3&p2=serv-stream-cdn3",
+      "https://serv-stream-cdn21.cdn-video.xyz/hls2/02/00083/g6zu2sohwxhs_,l,n,h,x,.urlset/master.m3u8?t=B72nZN3ZXk44CRA0QT6F2PkKZkkKbG_LtKWiCqIhADE&s=1796436960&e=86400&f=416535&srv=c13&i=0.0&sp=4000&p1=serv-stream-cdn21&p2=serv-stream-cdn21",
+      "https://serv-stream-cdn39.cdn-video.xyz/hls2/02/00083/ibxd0krhswtn_,l,n,h,x,.urlset/master.m3u8?t=otRMrjiDtHRW6C6HdybkbINakqEdfY0aCr4ZztFP1xw&s=1796436973&e=86400&f=416536&srv=c13&i=0.0&sp=4000&p1=serv-stream-cdn39&p2=serv-stream-cdn39",
+      "https://serv-stream-cdn6.cdn-video.xyz/hls2/01/00083/ln6sqm2qkzvv_,l,n,h,x,.urlset/master.m3u8?t=OfiSmT8sD3StCNixntu-nFLgDNPb4KiwgoBWDnV1VPE&s=1796436987&e=86400&f=416537&srv=c5&i=0.0&sp=4000&p1=serv-stream-cdn6&p2=serv-stream-cdn6",
+      "https://serv-stream-cdn3.cdn-video.xyz/hls2/01/00083/maj5tm5cx6w0_,l,n,h,x,.urlset/master.m3u8?t=zBFxak5UmLdjVX0DdSrG4MKxV8NYoP0VTSzaiW_txRM&s=1796436999&e=86400&f=416546&srv=c25&i=0.0&sp=4000&p1=serv-stream-cdn3&p2=serv-stream-cdn3",
+      "https://serv-stream-cdn63.cdn-video.xyz/hls2/02/00083/kxpxr72wwnst_,l,n,h,x,.urlset/master.m3u8?t=uENOnpAUiFBeWQ0HARZF3A_aPHNawRUgLCJe2CLSrIo&s=1796437011&e=86400&f=416547&srv=c13&i=0.0&sp=4000&p1=serv-stream-cdn63&p2=serv-stream-cdn63",
+      "https://serv-stream-cdn6.cdn-video.xyz/hls2/01/00083/hldid6ic044c_,l,n,h,x,.urlset/master.m3u8?t=sXb_PJIhdRb3yyCbfyLst5uUZ0ltApphUPT2a2qIgNE&s=1796437024&e=86400&f=416548&srv=c24&i=0.0&sp=4000&p1=serv-stream-cdn6&p2=serv-stream-cdn6"
+    ];
 
-<script>
-  const TMDB_ID = "1399";
-  const SHOW_TITLE = "Game%20of%20Thrones";
-  const BRAND = "lokhage";
-  const SUB = "ar";
+    const video = document.getElementById("video");
+    const playerBox = document.getElementById("playerBox");
+    const currentTitle = document.getElementById("currentTitle");
+    const statusText = document.getElementById("statusText");
+    const episodesList = document.getElementById("episodesList");
+    const autoNextToggle = document.getElementById("autoNextToggle");
 
-  // عدد الحلقات الفعلي لكل موسم من Game of Thrones
-  const seasonEpisodesCount = {
-    1: 10,
-    2: 10,
-    3: 10,
-    4: 10,
-    5: 10,
-    6: 10,
-    7: 7,
-    8: 6
-  };
+    let currentIndex = 0;
+    let hls = null;
 
-  const seasonSelect = document.getElementById("season-select");
-  const episodeSelect = document.getElementById("episode-select");
-  const streamFrame = document.getElementById("stream-frame");
-  const topBar = document.getElementById("top-bar");
-
-  // تعبئة المواسم (1 إلى 8)
-  for (let s = 1; s <= 8; s++) {
-    const opt = document.createElement("option");
-    opt.value = s;
-    opt.textContent = `الموسم ${s}`;
-    seasonSelect.appendChild(opt);
-  }
-
-  // تحديث قائمة الحلقات بناءً على الموسم المختار
-  function updateEpisodes() {
-    const season = parseInt(seasonSelect.value);
-    const totalEps = seasonEpisodesCount[season];
-    episodeSelect.innerHTML = "";
-
-    for (let e = 1; e <= totalEps; e++) {
-      const opt = document.createElement("option");
-      opt.value = e;
-      opt.textContent = e === totalEps ? `الحلقة ${e} (الأخيرة)` : `الحلقة ${e}`;
-      episodeSelect.appendChild(opt);
+    function renderButtons() {
+      episodesList.innerHTML = "";
+      episodes.forEach((_, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "ep-btn" + (idx === currentIndex ? " active" : "");
+        btn.textContent = `الحلقة ${idx + 1}`;
+        btn.onclick = () => loadEpisode(idx, true);
+        episodesList.appendChild(btn);
+      });
     }
-    loadStream();
-  }
 
-  // تشغيل الرابط بنفس الصيغة المطلوبة
-  function loadStream() {
-    const s = seasonSelect.value;
-    const e = episodeSelect.value;
-    streamFrame.src = `https://embed.vidrift.net/embed/tv/${TMDB_ID}/${s}/${e}?title=${SHOW_TITLE}&brand=${BRAND}&sub=${SUB}`;
-  }
+    function loadEpisode(index, shouldPlay = true) {
+      if (index < 0 || index >= episodes.length) return;
+      currentIndex = index;
+      const url = episodes[index];
+      currentTitle.textContent = `الحلقة ${index + 1} من ${episodes.length}`;
+      statusText.textContent = "جاري التحميل...";
+      renderButtons();
 
-  // الانتقال للحلقة التالية أو الموسم التالي تلقائياً
-  function nextEpisode() {
-    const currentSeason = parseInt(seasonSelect.value);
-    const currentEp = parseInt(episodeSelect.value);
-    const maxEp = seasonEpisodesCount[currentSeason];
+      if (hls) {
+        hls.destroy();
+        hls = null;
+      }
 
-    if (currentEp < maxEp) {
-      episodeSelect.value = currentEp + 1;
-      loadStream();
-    } else if (currentSeason < 8) {
-      seasonSelect.value = currentSeason + 1;
-      updateEpisodes();
+      if (Hls.isSupported()) {
+        hls = new Hls({ enableWorker: true });
+        hls.loadSource(url);
+        hls.attachMedia(video);
+
+        hls.on(Hls.Events.MANIFEST_PARSED, () => {
+          statusText.textContent = "يعمل";
+          if (shouldPlay) video.play().catch(() => {});
+        });
+
+        hls.on(Hls.Events.ERROR, (_, data) => {
+          if (data.fatal) {
+            statusText.textContent = "تعذر تشغيل البث (تحقق من صلاحية الرابط أو قيود المصدر)";
+          }
+        });
+      } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
+        video.src = url;
+        video.addEventListener("loadedmetadata", () => {
+          statusText.textContent = "يعمل";
+          if (shouldPlay) video.play().catch(() => {});
+        }, { once: true });
+      } else {
+        statusText.textContent = "المتصفح لا يدعم HLS";
+      }
     }
-  }
 
-  // تفعيل/إلغاء ملء الشاشة
-  function toggleFullScreen() {
-    const elem = document.documentElement;
-    if (!document.fullscreenElement) {
-      elem.requestFullscreen().catch(() => {});
-    } else {
-      document.exitFullscreen().catch(() => {});
-    }
-  }
+    video.addEventListener("ended", () => {
+      if (autoNextToggle.checked && currentIndex + 1 < episodes.length) {
+        loadEpisode(currentIndex + 1, true);
+      } else if (currentIndex + 1 >= episodes.length) {
+        statusText.textContent = "انتهت جميع الحلقات";
+      }
+    });
 
-  // إخفاء شريط التحكم العلوي تلقائياً بعد 3 ثوانٍ من عدم تحريك الماوس أو اللمس
-  let hideTimer;
-  function showControls() {
-    topBar.classList.remove("hidden");
-    clearTimeout(hideTimer);
-    hideTimer = setTimeout(() => {
-      topBar.classList.add("hidden");
-    }, 3000);
-  }
+    document.getElementById("prevBtn").onclick = () => {
+      if (currentIndex > 0) loadEpisode(currentIndex - 1, true);
+    };
 
-  window.addEventListener("mousemove", showControls);
-  window.addEventListener("touchstart", showControls);
-  window.addEventListener("click", showControls);
+    document.getElementById("nextBtn").onclick = () => {
+      if (currentIndex + 1 < episodes.length) loadEpisode(currentIndex + 1, true);
+    };
 
-  // التشغيل الافتراضي (الموسم 1 - الحلقة 1)
-  updateEpisodes();
-  showControls();
-</script>
+    document.getElementById("fullscreenBtn").onclick = () => {
+      const target = playerBox;
+      if (!document.fullscreenElement) {
+        (target.requestFullscreen || target.webkitRequestFullscreen || target.msRequestFullscreen)?.call(target);
+      } else {
+        (document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen)?.call(document);
+      }
+    };
 
+    renderButtons();
+    loadEpisode(0, false);
+  </script>
 </body>
 </html>
