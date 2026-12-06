@@ -79,12 +79,12 @@
             allowfullscreen
             webkitallowfullscreen
             mozallowfullscreen
-            allow="autoplay *; fullscreen *; encrypted-media *; picture-in-picture *; clipboard-write *"
-            referrerpolicy="origin">
+            allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
+            referrerpolicy="no-referrer-when-downgrade">
         </iframe>
     </main>
 
-    <!-- الشريط العلوي العائم (يختفي تلقائياً بعد ثانيتين من السكون) -->
+    <!-- الشريط العلوي العائم (يختفي تلقائياً بعد 3 ثوانٍ من السكون) -->
     <header class="hud-element hud-top fixed top-0 inset-x-0 z-30 bg-gradient-to-b from-black/90 via-black/60 to-transparent px-4 py-3 sm:px-6 flex items-center justify-between gap-3">
         <!-- معلومات الحلقة الحالية -->
         <div class="flex items-center gap-3 min-w-0">
@@ -94,22 +94,30 @@
                     <h1 id="currentEpisodeTitle" class="text-base sm:text-lg font-extrabold text-white truncate">الحلقة الأولى</h1>
                     <span id="episodeCounterBadge" class="text-xs font-bold px-2 py-0.5 rounded-md bg-rose-600/30 text-rose-300 border border-rose-500/40 shrink-0">1 / 13</span>
                 </div>
-                <p id="autoStatusSubtitle" class="text-[11px] sm:text-xs text-zinc-300 truncate">تشغيل تلقائي متواصل نشط • الانتقال التلقائي مفعل</p>
+                <p id="autoStatusSubtitle" class="text-[11px] sm:text-xs text-zinc-300 truncate">تشغيل متواصل نشط • الانتقال التلقائي مفعل</p>
             </div>
         </div>
 
-        <!-- أزرار التحكم السريعة (ملء الشاشة + قائمة الحلقات) -->
+        <!-- أزرار التحكم السريعة (ملء الشاشة + نافذة مستقلة + قائمة الحلقات) -->
         <div class="flex items-center gap-2 shrink-0">
             <!-- مؤشر العد التنازلي للانتقال التلقائي -->
-            <div class="hidden sm:flex items-center gap-1.5 bg-zinc-900/85 backdrop-blur-md border border-zinc-700/70 px-3 py-1.5 rounded-xl text-xs">
+            <div class="hidden lg:flex items-center gap-1.5 bg-zinc-900/85 backdrop-blur-md border border-zinc-700/70 px-3 py-1.5 rounded-xl text-xs">
                 <span class="text-zinc-400">التالي بعد:</span>
                 <span id="topTimerDisplay" class="font-mono font-bold text-amber-400">45:00</span>
             </div>
 
             <!-- زر العودة للحلقة 1 (يظهر إذا كنت في حلقة متقدمة) -->
             <button id="restartEp1Btn" onclick="loadEpisode(0, true)" class="hidden items-center gap-1.5 px-3 py-2 rounded-xl bg-zinc-900/85 hover:bg-zinc-800 text-zinc-200 text-xs font-bold border border-zinc-700/70 backdrop-blur-md transition cursor-pointer" title="البدء من الحلقة الأولى">
-                <span>ابدأ من الحلقة 1</span>
+                <span>الحلقة 1</span>
             </button>
+
+            <!-- زر احتياطي: فتح في نافذة مستقلة -->
+            <a id="externalOpenBtn" href="https://vidmoly.net/embed-yqvcvwua13bm.html" target="_blank" rel="noopener noreferrer" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-zinc-900/85 hover:bg-zinc-800 text-zinc-200 text-xs sm:text-sm font-bold border border-zinc-700/70 backdrop-blur-md transition cursor-pointer" title="فتح الحلقة الحالية في نافذة مستقلة في حال حظر التضمين">
+                <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
+                </svg>
+                <span class="hidden sm:inline">فتح في نافذة مستقلة</span>
+            </a>
 
             <!-- زر ملء الشاشة الحقيقي (F) -->
             <button id="fullscreenBtn" onclick="toggleFullScreen()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-zinc-900/85 hover:bg-rose-600 text-white text-xs sm:text-sm font-bold border border-zinc-700/70 backdrop-blur-md transition cursor-pointer" title="ملء الشاشة (F)">
@@ -128,12 +136,6 @@
             </button>
         </div>
     </header>
-
-    <!-- تنبيه شفاف غير معيق أسفل اليمين يختفي تلقائياً (يوضح سياسة المتصفح باختصار) -->
-    <div id="browserHintPill" class="hud-element fixed top-16 right-4 sm:right-6 z-20 max-w-xs bg-zinc-950/85 backdrop-blur-md border border-zinc-800/90 text-zinc-300 text-[11px] px-3 py-2 rounded-xl shadow-xl flex items-center justify-between gap-2">
-        <span>تم إرسال أمر التشغيل التلقائي. إذا أوقف متصفحك الصوت التلقائي، المس الشاشة مرة واحدة.</span>
-        <button onclick="dismissHintPill()" class="text-zinc-400 hover:text-white font-bold px-1 cursor-pointer">✕</button>
-    </div>
 
     <!-- إشعار الانتقال التلقائي للحلقة التالية (5 ثوانٍ في الزاوية دون حجب الشاشة) -->
     <div id="autoNextToast" class="hidden fixed bottom-20 left-4 sm:left-6 z-40 bg-zinc-950/95 backdrop-blur-xl border border-rose-500/70 rounded-2xl p-3.5 shadow-2xl shadow-black/90 flex items-center gap-3.5 max-w-sm">
@@ -182,6 +184,7 @@
             <div class="flex items-center gap-1.5 text-xs">
                 <span class="text-zinc-400 hidden sm:inline">مدة الحلقة:</span>
                 <select id="durationPresetSelect" onchange="applyDurationPreset(this.value)" class="bg-zinc-900 border border-zinc-700 rounded-lg px-2 py-1 text-xs font-bold text-white focus:outline-none focus:border-rose-500 cursor-pointer">
+                    <option value="30">30 دقيقة</option>
                     <option value="40">40 دقيقة</option>
                     <option value="45" selected>45 دقيقة</option>
                     <option value="50">50 دقيقة</option>
@@ -256,13 +259,7 @@
         let isDrawerOpen = false;
         let autoplayBurstTimers = [];
 
-        // بناء رابط الحلقة مع حقن معاملات التشغيل التلقائي الكاملة
-        function buildAutoplayUrl(baseUrl) {
-            const separator = baseUrl.includes('?') ? '&' : '?';
-            return `${baseUrl}${separator}autoplay=1&autostart=1&autoPlay=1&mute=0`;
-        }
-
-        // إرسال أوامر التشغيل التلقائي عبر postMessage للمشغل الخارجي
+        // إرسال أوامر التشغيل التلقائي عبر postMessage للمشغل الخارجي دون المساس بالرابط الأصلي
         function firePlayCommandsToIframe() {
             const iframe = document.getElementById('videoIframe');
             if (!iframe || !iframe.contentWindow) return;
@@ -300,7 +297,7 @@
             });
         }
 
-        // تحميل الحلقة وتشغيلها فوراً
+        // تحميل الحلقة وتشغيلها فوراً باستخدام الرابط الأصلي الصافي تماماً
         function loadEpisode(index, userTriggered = false) {
             if (index < 0 || index >= episodes.length) return;
 
@@ -312,8 +309,15 @@
             iframe.onload = () => {
                 triggerAutoplayBurst();
             };
-            iframe.src = buildAutoplayUrl(ep.url);
+            // تمرير الرابط الأصلي كما هو بدون أي إضافات لتجنب رفض سيرفر vidmoly
+            iframe.src = ep.url;
             triggerAutoplayBurst();
+
+            // تحديث رابط الفتح في نافذة مستقلة
+            const extBtn = document.getElementById('externalOpenBtn');
+            if (extBtn) {
+                extBtn.href = ep.url;
+            }
 
             // تحديث العناوين والشارات
             document.getElementById('currentEpisodeTitle').textContent = ep.title;
@@ -321,7 +325,7 @@
             document.getElementById('prevBtn').disabled = currentIndex === 0;
             document.getElementById('nextBtn').disabled = currentIndex === episodes.length - 1;
 
-            // إظهار زر "ابدأ من الحلقة 1" إذا كانت الحلقة الحالية ليست الأولى
+            // إظهار زر "الحلقة 1" إذا كانت الحلقة الحالية ليست الأولى
             const restartBtn = document.getElementById('restartEp1Btn');
             if (currentIndex > 0) {
                 restartBtn.classList.remove('hidden');
@@ -600,19 +604,14 @@
             }
         }
 
-        function dismissHintPill() {
-            const pill = document.getElementById('browserHintPill');
-            if (pill) pill.remove();
-        }
-
-        // إخفاء الأشرطة تلقائياً بعد ثانيتين من عدم حركة الماوس
+        // إخفاء الأشرطة تلقائياً بعد 3 ثوانٍ من عدم حركة الماوس
         function showHudTemporarily() {
             document.body.classList.remove('hud-hidden');
             clearTimeout(hudIdleTimeout);
             if (!isDrawerOpen) {
                 hudIdleTimeout = setTimeout(() => {
                     document.body.classList.add('hud-hidden');
-                }, 2000);
+                }, 3000);
             }
         }
 
@@ -638,7 +637,7 @@
                 if (!isNaN(savedMins) && savedMins >= 1 && savedMins <= 180) {
                     episodeDurationMinutes = savedMins;
                     const select = document.getElementById('durationPresetSelect');
-                    if (['40', '45', '50', '60'].includes(String(savedMins))) {
+                    if (['30', '40', '45', '50', '60'].includes(String(savedMins))) {
                         select.value = String(savedMins);
                     } else {
                         select.value = 'custom';
@@ -654,9 +653,6 @@
             loadEpisode(currentIndex, false);
             requestNativeFullscreenSilently();
             showHudTemporarily();
-
-            // إخفاء تنبيه التلميح تلقائياً بعد 6 ثوانٍ
-            setTimeout(dismissHintPill, 6000);
         }
 
         // تفعيل ملء الشاشة وإظهار الأشرطة عند أي حركة أو لمسة
