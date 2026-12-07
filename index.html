@@ -1,12 +1,13 @@
 <!DOCTYPE html>
-<html lang="ar">
+<html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- السطر التالي مهم جداً لتجاوز حماية السيرفرات التي تمنع الروابط الخارجية -->
+    <meta name="referrer" content="no-referrer">
     <title>بث مستمر</title>
-    <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.15/dist/hls.min.js"></script>
     <style>
-        /* إزالة الهوامش وجعل الشاشة سوداء بالكامل */
         * {
             margin: 0;
             padding: 0;
@@ -16,36 +17,55 @@
             width: 100%;
             height: 100%;
             background-color: #000;
-            overflow: hidden; /* منع ظهور أشرطة التمرير */
+            overflow: hidden;
+            font-family: system-ui, sans-serif;
         }
         video {
             width: 100vw;
             height: 100vh;
-            object-fit: cover; /* لملء الشاشة بالكامل بدون حواف سوداء (استخدم contain إذا أردت ظهور الأبعاد الأصلية كاملة) */
+            object-fit: contain; /* تم تغييره لـ contain لضمان ظهور الصورة بوضوح */
             display: block;
+        }
+        #status {
+            position: fixed;
+            top: 15px;
+            right: 15px;
+            background: rgba(0, 0, 0, 0.75);
+            color: #00ff88;
+            padding: 8px 14px;
+            border-radius: 6px;
+            font-size: 13px;
+            z-index: 10;
+            pointer-events: none;
         }
     </style>
 </head>
 <body>
 
-    <!-- الفيديو بدون أزرار تحكم (controls) ومكتوم مبدئياً لضمان التشغيل الفوري -->
+    <div id="status">جاري الاتصال بالبث...</div>
     <video id="videoPlayer" autoplay muted playsinline></video>
 
     <script>
-        // ضع قائمة روابط الحلقات هنا بالترتيب
         const playlist = [
             "https://maple6.darkbright6.top/p/13fd711444eb8c2e/index.m3u8",
-            "https://maple6.darkbright6.top/p/13fd711444eb8c2e/index.m3u8", // ضع رابط الحلقة 2 هنا
-            "https://maple6.darkbright6.top/p/13fd711444eb8c2e/index.m3u8"  // ضع رابط الحلقة 3 هنا
+            "https://maple6.darkbright6.top/p/13fd711444eb8c2e/index.m3u8"
         ];
 
         const video = document.getElementById('videoPlayer');
+        const statusBox = document.getElementById('status');
         let currentIndex = 0;
         let hls = null;
+
+        function showStatus(msg, isError = false) {
+            statusBox.style.display = 'block';
+            statusBox.style.color = isError ? '#ff4d4d' : '#00ff88';
+            statusBox.textContent = msg;
+        }
 
         function playStream(index) {
             currentIndex = index;
             const url = playlist[currentIndex];
+            showStatus(`جاري تحميل الحلقة ${currentIndex + 1}...`);
 
             if (hls) {
                 hls.destroy();
@@ -54,34 +74,44 @@
             if (Hls.isSupported()) {
                 hls = new Hls({
                     enableWorker: true,
-                    lowLatencyMode: true
+                    lowLatencyMode: false,
+                    // إعدادات لتقليل مشاكل الاتصال والـ CORS
+                    xhrSetup: function (xhr, url) {
+                        xhr.withCredentials = false;
+                    }
                 });
-                
+
                 hls.loadSource(url);
                 hls.attachMedia(video);
 
                 hls.on(Hls.Events.MANIFEST_PARSED, function () {
-                    video.play().catch(() => {
-                        // في حال منع المتصفح التشغيل، يضمن كتم الصوت استمراره
-                        video.muted = true;
-                        video.play();
+                    video.play().then(() => {
+                        statusBox.style.display = 'none'; // إخفاء الرسالة عند نجاح التشغيل
+                    }).catch(err => {
+                        showStatus("اضغط في أي مكان بالشاشة لبدء التشغيل", true);
                     });
                 });
 
-                // ميزة عدم التوقف: في حال تعطل الرابط ينتقل فوراً للرابط التالي
                 hls.on(Hls.Events.ERROR, function (event, data) {
                     if (data.fatal) {
-                        console.warn("حدث خطأ في الرابط، جاري الانتقال للحلقة التالية...");
-                        setTimeout(nextStream, 2000);
+                        console.error("تفاصيل الخطأ:", data);
+                        if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
+                            showStatus("خطأ شبكة أو حماية CORS من السيرفر - جاري المحاولة...", true);
+                        } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
+                            hls.recoverMediaError();
+                            return;
+                        }
+                        setTimeout(nextStream, 3000);
                     }
                 });
 
             } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
-                // دعم أجهزة آبل وسفاري
                 video.src = url;
-                video.addEventListener('loadedmetadata', () => video.play(), { once: true });
-                video.addEventListener('error', () => setTimeout(nextStream, 2000), { once: true });
-            }
-        }
-
-        // الانتقال للحلقة التالية وال
+                video.addEventListener('loadedmetadata', () => {
+                    video.play();
+                    statusBox.style.display = 'none';
+                }, { once: true });
+                video.addEventListener('error', () => {
+                    showStatus("تعذر تشغيل الرابط على هذا المتصفح", true);
+                    setTimeout(nextStream, 3000);
+                }, {
