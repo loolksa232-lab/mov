@@ -3,9 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <!-- السطر التالي مهم جداً لتجاوز حماية السيرفرات التي تمنع الروابط الخارجية -->
     <meta name="referrer" content="no-referrer">
-    <title>بث مستمر</title>
+    <title>بث حلقات مستمر</title>
     <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.15/dist/hls.min.js"></script>
     <style>
         * {
@@ -23,14 +22,14 @@
         video {
             width: 100vw;
             height: 100vh;
-            object-fit: contain; /* تم تغييره لـ contain لضمان ظهور الصورة بوضوح */
+            object-fit: contain;
             display: block;
         }
         #status {
             position: fixed;
             top: 15px;
             right: 15px;
-            background: rgba(0, 0, 0, 0.75);
+            background: rgba(0, 0, 0, 0.78);
             color: #00ff88;
             padding: 8px 14px;
             border-radius: 6px;
@@ -42,10 +41,11 @@
 </head>
 <body>
 
-    <div id="status">جاري الاتصال بالبث...</div>
+    <div id="status">جاري تشغيل البث تلقائياً...</div>
     <video id="videoPlayer" autoplay muted playsinline></video>
 
     <script>
+        // ضع روابط الحلقات هنا بالترتيب
         const playlist = [
             "https://maple6.darkbright6.top/p/13fd711444eb8c2e/index.m3u8",
             "https://maple6.darkbright6.top/p/13fd711444eb8c2e/index.m3u8"
@@ -55,12 +55,61 @@
         const statusBox = document.getElementById('status');
         let currentIndex = 0;
         let hls = null;
+        let audioUnlocked = false;
 
         function showStatus(msg, isError = false) {
             statusBox.style.display = 'block';
             statusBox.style.color = isError ? '#ff4d4d' : '#00ff88';
             statusBox.textContent = msg;
         }
+
+        function hideStatus() {
+            statusBox.style.display = 'none';
+        }
+
+        // محاولة تشغيل الفيديو: يبدأ مكتوماً لضمان عدم الحظر، ثم يحاول فك الكتم إذا أمكن
+        function startPlayback() {
+            video.muted = true;
+            video.play().then(() => {
+                hideStatus();
+                tryUnmute();
+            }).catch(() => {
+                video.muted = true;
+                video.play().then(hideStatus).catch(() => {
+                    showStatus("تعذر بدء التشغيل التلقائي على هذا المتصفح", true);
+                });
+            });
+        }
+
+        function tryUnmute() {
+            if (!audioUnlocked) return;
+            video.muted = false;
+            video.play().catch(() => {
+                // إذا منع المتصفح الصوت بدون نقرة/تفاعل كافٍ، نبقيه مكتوماً حتى يحدث أول تفاعل
+                video.muted = true;
+            });
+        }
+
+        // فك كتم الصوت عند أول تفاعل للمستخدم (نقر، لمس، تحريك مؤشر، أو ضغط مفتاح)
+        function unlockAudioOnInteraction() {
+            audioUnlocked = true;
+            video.muted = false;
+            video.play().then(hideStatus).catch(() => {});
+        }
+
+        ['click', 'touchstart', 'pointerdown', 'keydown'].forEach(evt => {
+            window.addEventListener(evt, unlockAudioOnInteraction, { passive: true });
+        });
+
+        window.addEventListener('mousemove', () => {
+            if (!audioUnlocked) {
+                audioUnlocked = true;
+                video.muted = false;
+                video.play().catch(() => {
+                    video.muted = true;
+                });
+            }
+        }, { passive: true });
 
         function playStream(index) {
             currentIndex = index;
@@ -75,8 +124,7 @@
                 hls = new Hls({
                     enableWorker: true,
                     lowLatencyMode: false,
-                    // إعدادات لتقليل مشاكل الاتصال والـ CORS
-                    xhrSetup: function (xhr, url) {
+                    xhrSetup: function (xhr) {
                         xhr.withCredentials = false;
                     }
                 });
@@ -85,36 +133,30 @@
                 hls.attachMedia(video);
 
                 hls.on(Hls.Events.MANIFEST_PARSED, function () {
-                    video.play().then(() => {
-                        statusBox.style.display = 'none'; // إخفاء الرسالة عند نجاح التشغيل
-                    }).catch(err => {
-                        showStatus("اضغط في أي مكان بالشاشة لبدء التشغيل", true);
-                    });
+                    startPlayback();
                 });
 
                 hls.on(Hls.Events.ERROR, function (event, data) {
                     if (data.fatal) {
-                        console.error("تفاصيل الخطأ:", data);
                         if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
-                            showStatus("خطأ شبكة أو حماية CORS من السيرفر - جاري المحاولة...", true);
+                            showStatus("تعذر الوصول للرابط أو يوجد حظر CORS - جاري الانتقال...", true);
                         } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
                             hls.recoverMediaError();
                             return;
                         }
-                        setTimeout(nextStream, 3000);
+                        setTimeout(nextStream, 2500);
                     }
                 });
 
             } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
                 video.src = url;
-                video.addEventListener('loadedmetadata', () => {
-                    video.play();
-                    statusBox.style.display = 'none';
-                }, { once: true });
+                video.addEventListener('loadedmetadata', startPlayback, { once: true });
                 video.addEventListener('error', () => {
                     showStatus("تعذر تشغيل الرابط على هذا المتصفح", true);
-                    setTimeout(nextStream, 3000);
+                    setTimeout(nextStream, 2500);
                 }, { once: true });
+            } else {
+                showStatus("المتصفح لا يدعم تشغيل روابط m3u8", true);
             }
         }
 
@@ -124,18 +166,6 @@
         }
 
         video.addEventListener('ended', nextStream);
-
-        // عند النقر: تشغيل الفيديو وتفعيل الصوت وملء الشاشة
-        document.body.addEventListener('click', () => {
-            video.muted = false;
-            video.play().then(() => {
-                statusBox.style.display = 'none';
-            }).catch(() => {});
-            
-            if (!document.fullscreenElement) {
-                document.documentElement.requestFullscreen().catch(() => {});
-            }
-        });
 
         playStream(0);
     </script>
