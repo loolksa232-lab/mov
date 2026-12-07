@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>مشغل الحلقات</title>
+    <title>مشغل فيديو مستمر</title>
     <style>
         body, html {
             margin: 0;
@@ -12,72 +12,67 @@
             height: 100%;
             background-color: #000;
             display: flex;
-            flex-direction: column;
-            overflow: hidden;
-            font-family: sans-serif;
-        }
-        iframe {
-            width: 100%;
-            flex-grow: 1;
-            border: none;
-        }
-        .controls {
-            background: #111;
-            padding: 10px;
-            display: flex;
             justify-content: center;
-            gap: 15px;
+            align-items: center;
+            overflow: hidden;
         }
-        button {
-            background: #e50914;
-            color: white;
-            border: none;
-            padding: 8px 20px;
-            border-radius: 5px;
-            cursor: pointer;
-            font-size: 16px;
-        }
-        button:hover {
-            background: #b20710;
+        video {
+            width: 100%;
+            height: 100%;
+            object-fit: contain; /* غيّرها إلى cover إذا أردت ملء الشاشة بالكامل */
         }
     </style>
 </head>
 <body>
 
-    <iframe id="webPlayer" allowfullscreen></iframe>
-
-    <div class="controls">
-        <button onclick="prevVideo()">الحلقة السابقة</button>
-        <button onclick="nextVideo()">الحلقة التالية</button>
-    </div>
+    <video id="videoPlayer" autoplay controls playsinline></video>
 
     <script>
-        // ضع روابط صفحات الحلقات هنا
-        const episodes = [
-            "https://7movies.ws/tv/46298/watch?season=1&episode=14",
-            "https://7movies.ws/tv/46298/watch?season=1&episode=15",
-            "https://7movies.ws/tv/46298/watch?season=1&episode=16"
+        // ضع روابط ملفات MP4 المباشرة هنا
+        const videos = [
+            "https://img1.hscow.com/hls_mps/eda4fdb1fdad4c58ef047b42c00fcdf01afdff8b/720/index_287.m3u8?Expires=1796622850&KeyName=Signature&Signature=TZh6nn6j5fitqdCJkftgbsl2KogQqNjUvPqpHIpvCFwPVUT4zYAD9nmV38PNwpoaStgKFmaBYfQ9Cs9NlvdcDQ==",
+            "https://videos.footballia.net/uploads/video/source_file/81255/China_-_Arabia-1_edit.mp4",
+            "https://videos.footballia.net/uploads/video/source_file/11551/1988-12-18_South_Korea_vs_Saudi_Arabia.mp4",
+            "https://videos.footballia.net/uploads/video/source_file/11296/1980-09-30_Kuwait_v._South_Korea.mp4",
+            "https://videos.footballia.net/uploads/video/source_file/37384/Saudi_Arabia_China_Asian_Cup_1996__Quarter_finals____16_december_1996.mp4",
+            "https://videos.footballia.net/uploads/video/source_file/76132/2004_S._Arabia_-_Iraq_-_1.mp4",
+            "https://videos.footballia.net/uploads/video/source_file/76136/2004_S._Arabia_-_Iraq_-_2.mp4",
+            "https://videos.footballia.net/uploads/video/source_file/28290/2007_Japan_-_S._Arabia.mp4",
+            "https://videos.footballia.net/uploads/video/source_file/19933/2007-07-29_Iraq_vs_Saudi_Arabia.mp4",
+            "https://videos.footballia.net/uploads/video/source_file/18035/2019_S._Arabia_-_Qatar_-_1.mp4",
+            "https://videos.footballia.net/uploads/video/source_file/18036/2019_S._Arabia_-_Qatar_-_2.mp4",
         ];
 
         let currentIndex = 0;
-        const player = document.getElementById('webPlayer');
+        const player = document.getElementById('videoPlayer');
 
-        function loadEpisode(index) {
-            player.src = episodes[index];
+        function playVideo(index) {
+            player.src = videos[index];
+            player.load();
+            player.play().catch(error => {
+                console.log("تم منع التشغيل التلقائي:", error);
+            });
         }
 
-        function nextVideo() {
-            currentIndex = (currentIndex + 1) % episodes.length;
-            loadEpisode(currentIndex);
-        }
+        // الانتقال للفيديو التالي عند انتهاء الحالي
+        player.addEventListener('ended', () => {
+            currentIndex++;
+            // العودة لأول فيديو عند انتهاء القائمة
+            if (currentIndex >= videos.length) {
+                currentIndex = 0;
+            }
+            playVideo(currentIndex);
+        });
 
-        function prevVideo() {
-            currentIndex = (currentIndex - 1 + episodes.length) % episodes.length;
-            loadEpisode(currentIndex);
-        }
+        // تجاوز الفيديو تلقائياً في حال وجود رابط معطل
+        player.addEventListener('error', () => {
+            console.log("خطأ في تحميل الفيديو، جاري الانتقال للتالي...");
+            currentIndex = (currentIndex + 1) % videos.length;
+            playVideo(currentIndex);
+        });
 
-        // تشغيل أول رابط
-        loadEpisode(currentIndex);
+        // بدء تشغيل أول فيديو
+        playVideo(currentIndex);
     </script>
 
 </body>
