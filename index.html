@@ -3,77 +3,178 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>مشغل فيديو مستمر</title>
+    <title>مشغل حلقات M3U8 متسلسل</title>
+    <!-- استدعاء مكتبة HLS.js لتشغيل روابط m3u8 على جميع المتصفحات -->
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
     <style>
-        body, html {
-            margin: 0;
-            padding: 0;
-            width: 100%;
-            height: 100%;
-            background-color: #000;
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            background-color: #121212;
+            color: #ffffff;
             display: flex;
-            justify-content: center;
+            flex-direction: column;
             align-items: center;
+            padding: 20px;
+            margin: 0;
+        }
+        .player-container {
+            width: 100%;
+            max-width: 800px;
+            background: #1e1e1e;
+            border-radius: 10px;
             overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
         }
         video {
             width: 100%;
-            height: 100%;
-            object-fit: contain; /* غيّرها إلى cover إذا أردت ملء الشاشة بالكامل */
+            aspect-ratio: 16 / 9;
+            background: #000;
+            display: block;
+        }
+        .controls-info {
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #333;
+        }
+        .playlist {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .playlist li {
+            padding: 12px 15px;
+            border-bottom: 1px solid #2a2a2a;
+            cursor: pointer;
+            transition: background 0.2s;
+            display: flex;
+            justify-content: space-between;
+        }
+        .playlist li:hover {
+            background: #2c2c2c;
+        }
+        .playlist li.active {
+            background: #e50914;
+            font-weight: bold;
+        }
+        button {
+            background: #333;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        button:hover {
+            background: #444;
         }
     </style>
 </head>
 <body>
 
-    <video id="videoPlayer" autoplay controls playsinline></video>
+<div class="player-container">
+    <!-- عنصر الفيديو -->
+    <video id="videoPlayer" controls autoplay muted></video>
+    
+    <!-- شريط المعلومات والتحكم -->
+    <div class="controls-info">
+        <span id="currentTitle">جاري التحميل...</span>
+        <button onclick="playNext()">الحلقة التالية ⏭</button>
+    </div>
 
-    <script>
-        // ضع روابط ملفات MP4 المباشرة هنا
-        const videos = [
-            "https://img1.hscow.com/hls_mps/eda4fdb1fdad4c58ef047b42c00fcdf01afdff8b/720/index_287.m3u8?Expires=1796622850&KeyName=Signature&Signature=TZh6nn6j5fitqdCJkftgbsl2KogQqNjUvPqpHIpvCFwPVUT4zYAD9nmV38PNwpoaStgKFmaBYfQ9Cs9NlvdcDQ==",
-            "https://videos.footballia.net/uploads/video/source_file/81255/China_-_Arabia-1_edit.mp4",
-            "https://videos.footballia.net/uploads/video/source_file/11551/1988-12-18_South_Korea_vs_Saudi_Arabia.mp4",
-            "https://videos.footballia.net/uploads/video/source_file/11296/1980-09-30_Kuwait_v._South_Korea.mp4",
-            "https://videos.footballia.net/uploads/video/source_file/37384/Saudi_Arabia_China_Asian_Cup_1996__Quarter_finals____16_december_1996.mp4",
-            "https://videos.footballia.net/uploads/video/source_file/76132/2004_S._Arabia_-_Iraq_-_1.mp4",
-            "https://videos.footballia.net/uploads/video/source_file/76136/2004_S._Arabia_-_Iraq_-_2.mp4",
-            "https://videos.footballia.net/uploads/video/source_file/28290/2007_Japan_-_S._Arabia.mp4",
-            "https://videos.footballia.net/uploads/video/source_file/19933/2007-07-29_Iraq_vs_Saudi_Arabia.mp4",
-            "https://videos.footballia.net/uploads/video/source_file/18035/2019_S._Arabia_-_Qatar_-_1.mp4",
-            "https://videos.footballia.net/uploads/video/source_file/18036/2019_S._Arabia_-_Qatar_-_2.mp4",
-        ];
+    <!-- قائمة الحلقات -->
+    <ul class="playlist" id="playlistUI"></ul>
+</div>
 
-        let currentIndex = 0;
-        const player = document.getElementById('videoPlayer');
+<script>
+    // 1. ضع روابط الحلقات هنا بالترتيب
+    const episodes = [
+        {
+            title: "الحلقة 1",
+            url: "https://maple6.darkbright6.top/p/13fd711444eb8c2e/index.m3u8"
+        },
+        {
+            title: "الحلقة 2",
+            url: "https://maple6.darkbright6.top/p/13fd711444eb8c2e/index.m3u8" // استبدل برابط الحلقة الثانية
+        },
+        {
+            title: "الحلقة 3",
+            url: "https://maple6.darkbright6.top/p/13fd711444eb8c2e/index.m3u8" // استبدل برابط الحلقة الثالثة
+        }
+    ];
 
-        function playVideo(index) {
-            player.src = videos[index];
-            player.load();
-            player.play().catch(error => {
-                console.log("تم منع التشغيل التلقائي:", error);
-            });
+    const video = document.getElementById('videoPlayer');
+    const playlistUI = document.getElementById('playlistUI');
+    const currentTitle = document.getElementById('currentTitle');
+    
+    let currentIndex = 0;
+    let hls = null;
+
+    // 2. دالة تحميل وتشغيل الحلقة حسب رقمها في القائمة
+    function loadEpisode(index) {
+        currentIndex = index;
+        const episode = episodes[currentIndex];
+        currentTitle.textContent = "يعمل الآن: " + episode.title;
+        updatePlaylistUI();
+
+        // تدمير الجلسة السابقة لـ HLS لتجنب استهلاك الذاكرة
+        if (hls) {
+            hls.destroy();
         }
 
-        // الانتقال للفيديو التالي عند انتهاء الحالي
-        player.addEventListener('ended', () => {
-            currentIndex++;
-            // العودة لأول فيديو عند انتهاء القائمة
-            if (currentIndex >= videos.length) {
-                currentIndex = 0;
-            }
-            playVideo(currentIndex);
-        });
+        if (Hls.isSupported()) {
+            hls = new Hls();
+            hls.loadSource(episode.url);
+            hls.attachMedia(video);
+            hls.on(Hls.Events.MANIFEST_PARSED, function () {
+                video.play().catch(e => console.log("يتطلب تفاعل المستخدم للتشغيل بالصوت:", e));
+            });
+        } 
+        // دعم متصفح سفاري (Safari) المدمج
+        else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+            video.src = episode.url;
+            video.addEventListener('loadedmetadata', function () {
+                video.play();
+            });
+        }
+    }
 
-        // تجاوز الفيديو تلقائياً في حال وجود رابط معطل
-        player.addEventListener('error', () => {
-            console.log("خطأ في تحميل الفيديو، جاري الانتقال للتالي...");
-            currentIndex = (currentIndex + 1) % videos.length;
-            playVideo(currentIndex);
-        });
+    // 3. الانتقال للحلقة التالية تلقائياً (وعند النهاية يعود للأولى)
+    function playNext() {
+        currentIndex = (currentIndex + 1) % episodes.length;
+        loadEpisode(currentIndex);
+    }
 
-        // بدء تشغيل أول فيديو
-        playVideo(currentIndex);
-    </script>
+    // 4. الاستماع لحدث انتهاء الفيديو لتشغيل الحلقة التالية فوراً
+    video.addEventListener('ended', function () {
+        playNext();
+    });
+
+    // 5. بناء وتحديث واجهة قائمة الحلقات
+    function renderPlaylist() {
+        playlistUI.innerHTML = '';
+        episodes.forEach((ep, index) => {
+            const li = document.createElement('li');
+            li.textContent = ep.title;
+            li.onclick = () => loadEpisode(index);
+            playlistUI.appendChild(li);
+        });
+    }
+
+    function updatePlaylistUI() {
+        const items = playlistUI.getElementsByTagName('li');
+        for (let i = 0; i < items.length; i++) {
+            items[i].classList.toggle('active', i === currentIndex);
+        }
+    }
+
+    // بدء التشغيل عند فتح الصفحة
+    renderPlaylist();
+    loadEpisode(0);
+</script>
 
 </body>
 </html>
