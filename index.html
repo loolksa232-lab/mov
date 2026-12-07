@@ -114,4 +114,30 @@
                 video.addEventListener('error', () => {
                     showStatus("تعذر تشغيل الرابط على هذا المتصفح", true);
                     setTimeout(nextStream, 3000);
-                }, {
+                }, { once: true });
+            }
+        }
+
+        function nextStream() {
+            currentIndex = (currentIndex + 1) % playlist.length;
+            playStream(currentIndex);
+        }
+
+        video.addEventListener('ended', nextStream);
+
+        // عند النقر: تشغيل الفيديو وتفعيل الصوت وملء الشاشة
+        document.body.addEventListener('click', () => {
+            video.muted = false;
+            video.play().then(() => {
+                statusBox.style.display = 'none';
+            }).catch(() => {});
+            
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(() => {});
+            }
+        });
+
+        playStream(0);
+    </script>
+</body>
+</html>
