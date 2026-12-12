@@ -45,6 +45,9 @@
     <video id="videoPlayer" autoplay muted playsinline></video>
 
     <script>
+        // رابط Cloudflare Worker الوسيط
+        const WORKER_PROXY = "https://football-stream.football-fans.workers.dev";
+
         // ضع روابط الحلقات هنا بالترتيب
         const playlist = [
             "https://box-1579-p.vmeas.cloud/hls2/02/02551/yqvcvwua13bm_n/master.m3u8?t=UMRwm3PVbXR90fRhX23XW8Wjghh-aUbH-9WfDOmnRmA=&s=1796616058&e=43200&v=&i=0.4&sp=0&asn=43766",
@@ -62,6 +65,11 @@
             "https://box-1579-p.vmeas.cloud/hls2/03/02551/gjff30hrses0_n/master.m3u8?t=PY20kITW7Qt0iiA_hRkRl5OFZEYvZ2IEvsDom1IpdNc=&s=1796617150&e=43200&v=&i=0.4&sp=0&asn=43766"
         ];
 
+        function proxifyUrl(url) {
+            if (!WORKER_PROXY) return url;
+            return `${WORKER_PROXY.replace(/\/$/, "")}/?url=${encodeURIComponent(url)}`;
+        }
+
         const video = document.getElementById('videoPlayer');
         const statusBox = document.getElementById('status');
         let currentIndex = 0;
@@ -78,7 +86,6 @@
             statusBox.style.display = 'none';
         }
 
-        // محاولة تشغيل الفيديو: يبدأ مكتوماً لضمان عدم الحظر، ثم يحاول فك الكتم إذا أمكن
         function startPlayback() {
             video.muted = true;
             video.play().then(() => {
@@ -96,12 +103,10 @@
             if (!audioUnlocked) return;
             video.muted = false;
             video.play().catch(() => {
-                // إذا منع المتصفح الصوت بدون نقرة/تفاعل كافٍ، نبقيه مكتوماً حتى يحدث أول تفاعل
                 video.muted = true;
             });
         }
 
-        // فك كتم الصوت عند أول تفاعل للمستخدم (نقر، لمس، تحريك مؤشر، أو ضغط مفتاح)
         function unlockAudioOnInteraction() {
             audioUnlocked = true;
             video.muted = false;
@@ -124,7 +129,8 @@
 
         function playStream(index) {
             currentIndex = index;
-            const url = playlist[currentIndex];
+            const rawUrl = playlist[currentIndex];
+            const streamUrl = proxifyUrl(rawUrl);
             showStatus(`جاري تحميل الحلقة ${currentIndex + 1}...`);
 
             if (hls) {
@@ -140,7 +146,7 @@
                     }
                 });
 
-                hls.loadSource(url);
+                hls.loadSource(streamUrl);
                 hls.attachMedia(video);
 
                 hls.on(Hls.Events.MANIFEST_PARSED, function () {
@@ -160,7 +166,7 @@
                 });
 
             } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
-                video.src = url;
+                video.src = streamUrl;
                 video.addEventListener('loadedmetadata', startPlayback, { once: true });
                 video.addEventListener('error', () => {
                     showStatus("تعذر تشغيل الرابط على هذا المتصفح", true);
